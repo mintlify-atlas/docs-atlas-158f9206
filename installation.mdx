@@ -1,0 +1,659 @@
+---
+title: Installation
+description: Detailed installation options for Sockudo including Docker, source builds, and feature flags
+---
+
+## Installation Methods
+
+Sockudo can be installed in several ways depending on your needs:
+
+<CardGroup cols={3}>
+  <Card title="Docker" icon="docker">
+    Recommended for production
+  </Card>
+  <Card title="From Source" icon="code">
+    For development and customization
+  </Card>
+  <Card title="Pre-built Binaries" icon="download">
+    Quick installation (coming soon)
+  </Card>
+</CardGroup>
+
+## Docker Installation
+
+<Note>
+  Docker is the recommended installation method for production deployments. It includes all dependencies and is easy to update.
+</Note>
+
+### Production Deployment
+
+<Steps>
+  <Step title="Clone the Repository">
+    ```bash
+    git clone https://github.com/sockudo/sockudo.git
+    cd sockudo
+    ```
+  </Step>
+  
+  <Step title="Configure Environment">
+    Copy the example environment file and customize it:
+    
+    ```bash
+    cp .env.example .env
+    ```
+    
+    Edit `.env` with your production settings:
+    
+    ```bash .env
+    # Environment
+    ENVIRONMENT=production
+    DEBUG_MODE=false
+    
+    # Server
+    PORT=6001
+    HOST=0.0.0.0
+    
+    # Application credentials (CHANGE THESE!)
+    SOCKUDO_DEFAULT_APP_ID=my-production-app
+    SOCKUDO_DEFAULT_APP_KEY=my-secure-key
+    SOCKUDO_DEFAULT_APP_SECRET=my-secure-secret-generate-with-openssl
+    
+    # Scaling backend
+    ADAPTER_DRIVER=redis
+    CACHE_DRIVER=redis
+    QUEUE_DRIVER=redis
+    
+    # Redis connection
+    DATABASE_REDIS_HOST=redis
+    DATABASE_REDIS_PORT=6379
+    DATABASE_REDIS_PASSWORD=your-redis-password
+    
+    # SSL/TLS (recommended for production)
+    SSL_ENABLED=true
+    SSL_CERT_PATH=/app/ssl/cert.pem
+    SSL_KEY_PATH=/app/ssl/key.pem
+    
+    # Rate limiting
+    RATE_LIMITER_ENABLED=true
+    RATE_LIMITER_DRIVER=redis
+    ```
+    
+    <Tip>
+      Generate secure credentials:
+      ```bash
+      # Generate app secret
+      openssl rand -base64 32
+      
+      # Generate Redis password
+      openssl rand -base64 32
+      ```
+    </Tip>
+  </Step>
+  
+  <Step title="Start the Production Stack">
+    ```bash
+    # Start with production config
+    make prod
+    
+    # Or manually with docker compose
+    docker compose -f docker-compose.prod.yml up -d
+    ```
+    
+    This starts:
+    - Sockudo server (with resource limits)
+    - Redis (persistent storage)
+    - Prometheus metrics
+    - Grafana dashboard (optional)
+  </Step>
+  
+  <Step title="Verify Installation">
+    ```bash
+    # Check health
+    curl http://localhost:6001/up/my-production-app
+    
+    # Check metrics
+    curl http://localhost:9601/metrics
+    
+    # View logs
+    docker logs sockudo-sockudo-1
+    ```
+  </Step>
+</Steps>
+
+### Docker Compose Configurations
+
+Sockudo includes several docker-compose configurations:
+
+| File | Use Case | Command |
+|------|----------|----------|
+| `docker-compose.yml` | Development with Redis | `make up` |
+| `docker-compose.prod.yml` | Production with monitoring | `make prod` |
+| `docker-compose.multinode.yml` | Multi-node testing | `docker compose -f docker-compose.multinode.yml up` |
+| `docker-compose.redis-cluster.yml` | Redis Cluster backend | `docker compose -f docker-compose.redis-cluster.yml up` |
+| `docker-compose.unix-socket.yml` | Unix socket (for Nginx proxy) | `docker compose -f docker-compose.unix-socket.yml up` |
+
+## Building from Source
+
+<Warning>
+  Building from source requires Rust 1.90 or later. This method is recommended for development or when you need custom feature flags.
+</Warning>
+
+### Prerequisites
+
+<Steps>
+  <Step title="Install Rust">
+    ```bash
+    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+    source $HOME/.cargo/env
+    ```
+    
+    Verify installation:
+    ```bash
+    rustc --version  # Should be 1.90 or later
+    cargo --version
+    ```
+  </Step>
+  
+  <Step title="Install System Dependencies (Optional)">
+    Depending on which features you enable, you may need:
+    
+    **Ubuntu/Debian:**
+    ```bash
+    sudo apt-get update
+    sudo apt-get install -y pkg-config libssl-dev cmake
+    ```
+    
+    **macOS:**
+    ```bash
+    brew install pkg-config openssl cmake
+    ```
+    
+    **Windows:**
+    - Install [Visual Studio Build Tools](https://visualstudio.microsoft.com/downloads/)
+    - Install [CMake](https://cmake.org/download/)
+  </Step>
+</Steps>
+
+### Build with Feature Flags
+
+Sockudo uses Cargo feature flags to compile only the backends you need, significantly reducing build times.
+
+<Note>
+  The default `local` feature includes only in-memory implementations with no external dependencies. This builds 30-50% faster than the full build.
+</Note>
+
+<CodeGroup>
+```bash Local Only (Default)
+# Fastest build - no external dependencies
+# Includes: Local adapter, memory cache, memory queue
+cd sockudo
+cargo build --release
+
+# Run with local backend
+./target/release/sockudo
+```
+
+```bash Redis Backend
+# Includes Redis adapter, cache, queue, and rate limiter
+cargo build --release --features redis
+
+# Configure Redis in .env or environment
+export ADAPTER_DRIVER=redis
+export DATABASE_REDIS_HOST=localhost
+./target/release/sockudo
+```
+
+```bash Redis Cluster
+# Includes Redis Cluster support
+cargo build --release --features redis-cluster
+
+export ADAPTER_DRIVER=redis-cluster
+export REDIS_CLUSTER_NODES=node1:7000,node2:7001,node3:7002
+./target/release/sockudo
+```
+
+```bash NATS Backend
+# Includes NATS adapter for horizontal scaling
+cargo build --release --features nats
+
+export ADAPTER_DRIVER=nats
+export NATS_SERVERS=nats://localhost:4222
+./target/release/sockudo
+```
+
+```bash MySQL App Manager
+# Includes MySQL for storing app configurations
+cargo build --release --features "redis,mysql"
+
+export APP_MANAGER_DRIVER=mysql
+export DATABASE_MYSQL_HOST=localhost
+./target/release/sockudo
+```
+
+```bash Full Production Build
+# All features enabled
+cargo build --release --features full
+
+# This includes:
+# - Redis & Redis Cluster
+# - NATS
+# - MySQL, PostgreSQL, DynamoDB, ScyllaDB
+# - AWS SQS, Lambda
+./target/release/sockudo
+```
+</CodeGroup>
+
+### Available Features
+
+<Tabs>
+  <Tab title="Meta Features">
+    | Feature | Description |
+    |---------|-------------|
+    | `local` (default) | Local/in-memory only - no external dependencies |
+    | `full` | Enables all available backends |
+  </Tab>
+  
+  <Tab title="Adapters">
+    | Feature | Description | Use Case |
+    |---------|-------------|----------|
+    | `redis` | Redis adapter, cache, queue, rate limiter | Single Redis instance |
+    | `redis-cluster` | Redis Cluster support (implies `redis`) | Multi-node Redis |
+    | `nats` | NATS adapter for horizontal scaling | Alternative to Redis |
+  </Tab>
+  
+  <Tab title="App Managers">
+    | Feature | Description |
+    |---------|-------------|
+    | `mysql` | MySQL app manager |
+    | `postgres` | PostgreSQL app manager |
+    | `dynamodb` | AWS DynamoDB app manager |
+    | `scylladb` | ScyllaDB app manager |
+  </Tab>
+  
+  <Tab title="Cloud Services">
+    | Feature | Description |
+    |---------|-------------|
+    | `sqs` | AWS SQS queue backend |
+    | `lambda` | AWS Lambda webhook support |
+  </Tab>
+</Tabs>
+
+### Custom Feature Combinations
+
+Combine features based on your needs:
+
+```bash
+# Redis + PostgreSQL + NATS
+cargo build --release --features "redis,postgres,nats"
+
+# Redis Cluster + MySQL + SQS
+cargo build --release --features "redis-cluster,mysql,sqs"
+
+# Minimal cloud setup: Redis + DynamoDB + Lambda
+cargo build --release --features "redis,dynamodb,lambda"
+```
+
+### Build Performance Comparison
+
+| Configuration | Build Time | Binary Size | Use Case |
+|--------------|------------|-------------|----------|
+| `local` (default) | ~2-3 min | ~15 MB | Local development |
+| `redis` | ~3-4 min | ~20 MB | Single-node production |
+| `redis-cluster,mysql` | ~4-5 min | ~25 MB | Multi-node production |
+| `full` | ~6-8 min | ~35 MB | Maximum flexibility |
+
+<Tip>
+  For development, stick with the default `local` feature to keep build times fast. Switch to production features only when deploying.
+</Tip>
+
+## Configuration
+
+After installation, configure Sockudo using environment variables or a config file.
+
+### Environment Variables
+
+Create a `.env` file in the project root:
+
+<CodeGroup>
+```bash Minimal
+# Server
+PORT=6001
+HOST=0.0.0.0
+
+# App credentials
+SOCKUDO_DEFAULT_APP_ID=my-app
+SOCKUDO_DEFAULT_APP_KEY=my-key
+SOCKUDO_DEFAULT_APP_SECRET=my-secret
+
+# Local backend (no external dependencies)
+ADAPTER_DRIVER=local
+```
+
+```bash Production (Redis)
+# Server
+PORT=6001
+HOST=0.0.0.0
+ENVIRONMENT=production
+
+# App credentials
+SOCKUDO_DEFAULT_APP_ID=prod-app
+SOCKUDO_DEFAULT_APP_KEY=secure-key
+SOCKUDO_DEFAULT_APP_SECRET=secure-secret
+
+# Redis backend
+ADAPTER_DRIVER=redis
+CACHE_DRIVER=redis
+QUEUE_DRIVER=redis
+RATE_LIMITER_DRIVER=redis
+
+# Redis connection
+DATABASE_REDIS_HOST=redis-server
+DATABASE_REDIS_PORT=6379
+DATABASE_REDIS_PASSWORD=secure-redis-password
+
+# SSL
+SSL_ENABLED=true
+SSL_CERT_PATH=/path/to/cert.pem
+SSL_KEY_PATH=/path/to/key.pem
+
+# Rate limiting
+RATE_LIMITER_ENABLED=true
+```
+
+```bash Horizontal Scaling (Redis Cluster)
+# Redis Cluster
+ADAPTER_DRIVER=redis-cluster
+CACHE_DRIVER=redis-cluster
+QUEUE_DRIVER=redis-cluster
+
+# Cluster nodes (comma-separated)
+REDIS_CLUSTER_NODES=node1:7000,node2:7001,node3:7002,node4:7003
+DATABASE_REDIS_CLUSTER_PASSWORD=cluster-password
+
+# App manager (MySQL for shared config)
+APP_MANAGER_DRIVER=mysql
+DATABASE_MYSQL_HOST=mysql-server
+DATABASE_MYSQL_USERNAME=sockudo
+DATABASE_MYSQL_PASSWORD=mysql-password
+DATABASE_MYSQL_DATABASE=sockudo
+```
+
+```bash WebSocket Tuning
+# WebSocket buffer settings
+WEBSOCKET_MAX_MESSAGES=1000
+WEBSOCKET_MAX_BYTES=1048576  # 1MB
+WEBSOCKET_DISCONNECT_ON_BUFFER_FULL=true
+WEBSOCKET_MAX_MESSAGE_SIZE=67108864  # 64MB
+WEBSOCKET_MAX_FRAME_SIZE=16777216  # 16MB
+
+# WebSocket keepalive
+WEBSOCKET_AUTO_PING=true
+WEBSOCKET_PING_INTERVAL=30
+WEBSOCKET_IDLE_TIMEOUT=120
+
+# Compression (disabled, dedicated, shared, window sizes)
+WEBSOCKET_COMPRESSION=disabled
+```
+</CodeGroup>
+
+### Config File
+
+Alternatively, use a JSON config file (`config/config.json`):
+
+```json config/config.json
+{
+  "port": 6001,
+  "host": "0.0.0.0",
+  
+  "adapter": {
+    "driver": "redis"
+  },
+  
+  "database": {
+    "redis": {
+      "host": "localhost",
+      "port": 6379,
+      "password": "your-password",
+      "db": 0,
+      "key_prefix": "sockudo:"
+    }
+  },
+  
+  "websocket": {
+    "max_messages": 1000,
+    "max_bytes": 1048576,
+    "disconnect_on_buffer_full": true,
+    "auto_ping": true,
+    "ping_interval": 30
+  },
+  
+  "delta_compression": {
+    "enabled": true,
+    "algorithm": "fossil",
+    "full_message_interval": 10
+  }
+}
+```
+
+Start with custom config:
+
+```bash
+./target/release/sockudo --config /path/to/config.json
+```
+
+## Platform-Specific Notes
+
+### Linux
+
+**Recommended for production.** Tested on Ubuntu 20.04+, Debian 11+, and RHEL 8+.
+
+```bash
+# Install dependencies
+sudo apt-get update
+sudo apt-get install -y pkg-config libssl-dev cmake
+
+# Build
+cargo build --release --features full
+
+# Install binary
+sudo cp target/release/sockudo /usr/local/bin/
+```
+
+### macOS
+
+Supports both Intel (x86_64) and Apple Silicon (ARM64).
+
+```bash
+# Install dependencies
+brew install pkg-config openssl cmake
+
+# Build
+cargo build --release --features full
+```
+
+### Windows
+
+Windows support is available but less tested than Linux/macOS.
+
+```powershell
+# Install Visual Studio Build Tools first
+# Then build
+cargo build --release --features full
+```
+
+<Note>
+  For production on Windows, consider using Docker or WSL2 for better compatibility.
+</Note>
+
+## Running as a Service
+
+### systemd (Linux)
+
+Create `/etc/systemd/system/sockudo.service`:
+
+```ini
+[Unit]
+Description=Sockudo WebSocket Server
+After=network.target redis.service
+
+[Service]
+Type=simple
+User=sockudo
+Group=sockudo
+WorkingDirectory=/opt/sockudo
+EnvironmentFile=/opt/sockudo/.env
+ExecStart=/usr/local/bin/sockudo --config /opt/sockudo/config/config.json
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Enable and start:
+
+```bash
+sudo systemctl enable sockudo
+sudo systemctl start sockudo
+sudo systemctl status sockudo
+```
+
+### Docker Compose (Recommended)
+
+Use Docker Compose with restart policies:
+
+```yaml docker-compose.yml
+services:
+  sockudo:
+    image: sockudo/sockudo:latest
+    restart: unless-stopped
+    ports:
+      - "6001:6001"
+      - "9601:9601"
+    env_file:
+      - .env
+    depends_on:
+      - redis
+```
+
+## Updating Sockudo
+
+### Docker
+
+```bash
+# Pull latest image
+docker compose pull
+
+# Restart with new image
+docker compose up -d
+```
+
+### From Source
+
+```bash
+git pull origin main
+cargo build --release --features full
+sudo systemctl restart sockudo
+```
+
+## Verification
+
+After installation, verify everything works:
+
+```bash
+# Check server health
+curl http://localhost:6001/up/my-app
+
+# Check metrics
+curl http://localhost:9601/metrics
+
+# Check WebSocket connection
+wscat -c ws://localhost:6001/app/my-key
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card
+    title="Configuration Guide"
+    icon="gear"
+    href="/configuration/overview"
+  >
+    Configure Sockudo for your environment
+  </Card>
+  <Card
+    title="Scaling Guide"
+    icon="chart-network"
+    href="/deployment/scaling"
+  >
+    Scale horizontally with Redis or NATS
+  </Card>
+  <Card
+    title="Security Best Practices"
+    icon="shield"
+    href="/guides/security-best-practices"
+  >
+    Secure your Sockudo deployment
+  </Card>
+  <Card
+    title="Monitoring"
+    icon="chart-line"
+    href="/deployment/monitoring"
+  >
+    Set up Prometheus and Grafana
+  </Card>
+</CardGroup>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Build fails with OpenSSL errors">
+    Install OpenSSL development headers:
+    
+    **Ubuntu/Debian:**
+    ```bash
+    sudo apt-get install pkg-config libssl-dev
+    ```
+    
+    **macOS:**
+    ```bash
+    brew install openssl
+    export OPENSSL_DIR=$(brew --prefix openssl)
+    ```
+  </Accordion>
+  
+  <Accordion title="Feature not available">
+    Make sure you built with the required feature flag:
+    
+    ```bash
+    # Example: Redis feature required
+    cargo build --release --features redis
+    ```
+    
+    If you try to use `ADAPTER_DRIVER=redis` without the `redis` feature, Sockudo will fall back to `local` with a warning.
+  </Accordion>
+  
+  <Accordion title="Out of memory during build">
+    Rust compilation can be memory-intensive. Try:
+    
+    ```bash
+    # Build with fewer parallel jobs
+    cargo build --release -j 2
+    
+    # Or use the default feature (faster, less memory)
+    cargo build --release
+    ```
+  </Accordion>
+  
+  <Accordion title="Permission denied on Unix socket">
+    If using Unix sockets, ensure proper permissions:
+    
+    ```bash
+    # Set socket permissions in .env
+    UNIX_SOCKET_PERMISSION_MODE=660
+    
+    # Ensure user is in correct group
+    sudo usermod -a -G sockudo nginx
+    ```
+  </Accordion>
+</AccordionGroup>

@@ -1,97 +1,211 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: Introduction to Sockudo
+description: A high-performance, scalable WebSocket server implementing the Pusher protocol in Rust
 ---
 
-## Setting up
+<img
+  className="block dark:hidden"
+  src="/images/hero-light.svg"
+  alt="Sockudo Hero Light"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/hero-dark.svg"
+  alt="Sockudo Hero Dark"
+/>
 
-Get your documentation site up and running in minutes.
+## What is Sockudo?
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
+Sockudo is a blazingly fast WebSocket server built in Rust that implements the Pusher protocol. It's designed to handle 100,000+ concurrent connections with low latency and high throughput, making it perfect for real-time applications like live dashboards, chat systems, gaming, and financial trading platforms.
 
-## Make it yours
+### Why Sockudo?
 
-Design a docs site that looks great and empowers your users.
+Sockudo is a **drop-in replacement** for Pusher services, allowing you to host your own real-time infrastructure without vendor lock-in. Built from the ground up in Rust with Tokio's async runtime, it delivers exceptional performance and reliability.
 
-<Columns cols={2}>
+<CardGroup cols={2}>
   <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
+    title="100K+ Connections"
+    icon="rocket"
   >
-    Edit your docs locally and preview them in real time.
+    Handle massive scale with minimal resources. Optimized for high concurrency with async Rust and efficient memory management.
   </Card>
   <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
+    title="Pusher Compatible"
+    icon="plug"
   >
-    Customize the design and colors of your site to match your brand.
-  </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+    Drop-in replacement for Pusher. Use existing client SDKs (pusher-js, pusher-swift, etc.) with zero code changes.
   </Card>
   <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
+    title="Horizontal Scaling"
+    icon="chart-network"
   >
-    Auto-generate API documentation from OpenAPI specifications.
-  </Card>
-</Columns>
-
-## Create beautiful pages
-
-Everything you need to create world-class documentation.
-
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+    Scale across multiple nodes with Redis, Redis Cluster, or NATS adapters. Built-in support for multi-region deployments.
   </Card>
   <Card
-    title="Code samples"
+    title="Delta Compression"
+    icon="compress"
+  >
+    Save 60-90% bandwidth with delta compression using Fossil or Xdelta3 algorithms. Perfect for high-frequency updates.
+  </Card>
+  <Card
+    title="Tag Filtering"
+    icon="filter"
+  >
+    Server-side event filtering by tags reduces client bandwidth by 60-90%. Subscribe only to events that matter.
+  </Card>
+  <Card
+    title="Production Ready"
+    icon="shield-check"
+  >
+    Rate limiting, SSL/TLS, Prometheus metrics, graceful shutdown, and comprehensive logging out of the box.
+  </Card>
+</CardGroup>
+
+## Key Features
+
+### Performance & Scalability
+
+- **High Performance**: Built with Rust and Tokio for maximum throughput and minimal latency
+- **100K+ Concurrent Connections**: Tested and optimized for massive scale
+- **Horizontal Scaling**: Redis, Redis Cluster, and NATS adapters for distributed deployments
+- **Async Cleanup**: Non-blocking disconnect handling prevents performance degradation
+- **Native WebSocket Engine**: Custom `sockudo_ws` engine with advanced runtime tuning
+
+### Bandwidth Optimization
+
+<Tip>
+  Delta compression and tag filtering can reduce bandwidth usage by 60-90% in high-volume scenarios.
+</Tip>
+
+- **Delta Compression**: Fossil and Xdelta3 (VCDIFF) algorithms with per-channel controls
+- **Conflation Keys**: Isolate delta state per logical stream (e.g., by asset, symbol, or user ID)
+- **Tag Filtering**: Server-side publication filtering with zero-allocation evaluation
+- **Cluster Coordination**: Synchronized full message intervals across nodes (optional)
+
+### Developer Experience
+
+- **Pusher Protocol**: Full compatibility with Pusher client libraries
+- **Multiple Backends**: Choose from Redis, NATS, MySQL, PostgreSQL, DynamoDB, and more
+- **Feature Flags**: Compile only what you need for faster builds (30-50% faster in development)
+- **Rich Metrics**: Prometheus integration for monitoring and alerting
+- **Docker Ready**: Production-ready containers with docker-compose examples
+
+## Sockudo vs Pusher
+
+| Feature | Sockudo | Pusher |
+|---------|---------|--------|
+| **Protocol** | Pusher-compatible | Pusher |
+| **Hosting** | Self-hosted | Cloud-only |
+| **Pricing** | Free (infrastructure costs only) | Pay per connection |
+| **Performance** | 100K+ connections per node | Limited by plan |
+| **Delta Compression** | ✅ Fossil & Xdelta3 | ❌ |
+| **Tag Filtering** | ✅ Server-side filtering | ❌ |
+| **Scaling** | Redis, Redis Cluster, NATS | Managed |
+| **Customization** | Full control | Limited |
+
+## Use Cases
+
+<AccordionGroup>
+  <Accordion title="Live Dashboards & Analytics">
+    Stream real-time metrics, analytics, and KPIs to dashboards. Delta compression reduces bandwidth for high-frequency numeric updates.
+  </Accordion>
+  <Accordion title="Financial Trading Platforms">
+    Deliver market data, order book updates, and trade executions with minimal latency. Tag filtering lets clients subscribe to specific symbols.
+  </Accordion>
+  <Accordion title="Multiplayer Games">
+    Synchronize game state across players with presence channels. Handle 100K+ concurrent players on a single cluster.
+  </Accordion>
+  <Accordion title="Chat & Messaging">
+    Build scalable chat applications with private and presence channels. Support thousands of concurrent conversations.
+  </Accordion>
+  <Accordion title="Live Sports & Events">
+    Broadcast live scores, play-by-play updates, and statistics. Tag filtering allows users to follow specific events or teams.
+  </Accordion>
+  <Accordion title="IoT & Device Management">
+    Stream telemetry data from thousands of devices. Delta compression minimizes bandwidth costs for sensor updates.
+  </Accordion>
+</AccordionGroup>
+
+## Architecture
+
+Sockudo uses a modular architecture with pluggable backends:
+
+```
+┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
+│   Load Balancer │────│   Sockudo Node  │────│   Redis Cluster │
+│    (Nginx)      │    │    (Rust/Tokio) │    │  (State Store)  │
+└─────────────────┘    └─────────────────┘    └─────────────────┘
+         │                       │                       │
+         │              ┌─────────────────┐             │
+         └──────────────│   Sockudo Node  │─────────────┘
+                        │    (Rust/Tokio) │
+                        └─────────────────┘
+```
+
+### Core Components
+
+- **Adapter**: Manages connections and broadcasts across nodes (Local, Redis, Redis Cluster, NATS)
+- **App Manager**: Stores application credentials (Memory, MySQL, PostgreSQL, DynamoDB)
+- **Cache**: Speeds up repeated lookups (Memory, Redis, Redis Cluster)
+- **Queue**: Background job processing (Memory, Redis, Redis Cluster, SQS)
+- **Rate Limiter**: Protects against abuse (Memory, Redis, Redis Cluster)
+- **Metrics**: Prometheus-compatible metrics export
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card
+    title="Quickstart"
+    icon="rocket"
+    href="/quickstart"
+  >
+    Get Sockudo running in 5 minutes with Docker
+  </Card>
+  <Card
+    title="Installation"
+    icon="download"
+    href="/installation"
+  >
+    Detailed installation options and feature flags
+  </Card>
+  <Card
+    title="Configuration"
+    icon="gear"
+    href="/configuration"
+  >
+    Configure Sockudo for your environment
+  </Card>
+  <Card
+    title="API Reference"
     icon="code"
-    href="/essentials/code"
+    href="/api-reference"
   >
-    Add sample code to demonstrate how to use your product.
+    Complete API documentation
+  </Card>
+</CardGroup>
+
+## Community & Support
+
+<CardGroup cols={3}>
+  <Card
+    title="GitHub"
+    icon="github"
+    href="https://github.com/sockudo/sockudo"
+  >
+    Star the repo and contribute
   </Card>
   <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
+    title="Discord"
+    icon="discord"
+    href="https://discord.gg/ySfNxfh2gZ"
   >
-    Display images and other media.
+    Join our community
   </Card>
   <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
+    title="X (Twitter)"
+    icon="x-twitter"
+    href="https://x.com/sockudorealtime"
   >
-    Write once and reuse across your docs.
+    Follow for updates
   </Card>
-</Columns>
-
-## Need inspiration?
-
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+</CardGroup>

@@ -1,0 +1,497 @@
+---
+title: "Backend Configuration"
+description: "Configure app managers, cache, and queue backends"
+---
+
+Sockudo uses pluggable backends for application management, caching, and queue processing. This allows you to choose the right storage solution for your infrastructure.
+
+## Backend Types
+
+Sockudo has three types of backends:
+
+1. **App Manager** - Stores application credentials and configuration
+2. **Cache** - Caches frequently accessed data (app configs, rate limits)
+3. **Queue** - Processes background jobs (webhooks, batched events)
+
+## App Manager
+
+The app manager stores application credentials, API keys, and per-app configuration.
+
+### Available Drivers
+
+<CardGroup cols={2}>
+  <Card title="Memory" icon="memory">
+    In-memory storage from config file. Fast but not persistent.
+  </Card>
+  <Card title="MySQL" icon="database">
+    MySQL/MariaDB persistent storage.
+  </Card>
+  <Card title="PostgreSQL" icon="elephant">
+    PostgreSQL persistent storage.
+  </Card>
+  <Card title="DynamoDB" icon="aws">
+    AWS DynamoDB serverless storage.
+  </Card>
+  <Card title="ScyllaDB" icon="server">
+    ScyllaDB high-performance storage.
+  </Card>
+</CardGroup>
+
+### Memory App Manager
+
+The memory app manager loads applications from your config file. It's suitable for:
+
+- Development and testing
+- Single-app deployments with static configuration
+- Scenarios where app config rarely changes
+
+#### Configuration
+
+```json
+{
+  "app_manager": {
+    "driver": "memory",
+    "array": {
+      "apps": [
+        {
+          "id": "app-id",
+          "key": "app-key",
+          "secret": "app-secret",
+          "max_connections": 100000,
+          "enable_client_messages": true,
+          "enable_user_authentication": true,
+          "enabled": true,
+          "max_client_events_per_second": 1000,
+          "allowed_origins": ["*"]
+        }
+      ]
+    },
+    "cache": {
+      "enabled": false,
+      "ttl": 300
+    }
+  }
+}
+```
+
+#### Environment Variables
+
+```bash
+APP_MANAGER_DRIVER=memory
+SOCKUDO_DEFAULT_APP_ID=demo-app
+SOCKUDO_DEFAULT_APP_KEY=demo-key
+SOCKUDO_DEFAULT_APP_SECRET=demo-secret
+SOCKUDO_DEFAULT_APP_ENABLED=true
+SOCKUDO_DEFAULT_APP_MAX_CONNECTIONS=1000
+SOCKUDO_DEFAULT_APP_ALLOWED_ORIGINS=https://app.example.com,*.staging.example.com
+```
+
+### MySQL App Manager
+
+Store applications in MySQL for persistent, shared configuration across multiple Sockudo instances.
+
+#### Configuration
+
+```json
+{
+  "app_manager": {
+    "driver": "mysql"
+  },
+  "database": {
+    "mysql": {
+      "host": "mysql",
+      "port": 3306,
+      "username": "sockudo",
+      "password": "secret",
+      "database": "sockudo",
+      "table_name": "applications",
+      "pool_min": 2,
+      "pool_max": 10
+    }
+  }
+}
+```
+
+#### Environment Variables
+
+```bash
+APP_MANAGER_DRIVER=mysql
+DATABASE_MYSQL_HOST=mysql
+DATABASE_MYSQL_PORT=3306
+DATABASE_MYSQL_USERNAME=sockudo
+DATABASE_MYSQL_PASSWORD=secret
+DATABASE_MYSQL_DATABASE=sockudo
+DATABASE_MYSQL_TABLE_NAME=applications
+DATABASE_MYSQL_POOL_MIN=2
+DATABASE_MYSQL_POOL_MAX=10
+```
+
+<ParamField path="database.mysql.host" type="string" required>
+  MySQL server hostname.
+</ParamField>
+
+<ParamField path="database.mysql.port" type="number" default="3306">
+  MySQL server port.
+</ParamField>
+
+<ParamField path="database.mysql.username" type="string" required>
+  MySQL username.
+</ParamField>
+
+<ParamField path="database.mysql.password" type="string" required>
+  MySQL password.
+</ParamField>
+
+<ParamField path="database.mysql.database" type="string" required>
+  MySQL database name.
+</ParamField>
+
+<ParamField path="database.mysql.table_name" type="string" default="applications">
+  Table name for storing application data.
+</ParamField>
+
+<ParamField path="database.mysql.pool_min" type="number" default="2">
+  Minimum connection pool size.
+</ParamField>
+
+<ParamField path="database.mysql.pool_max" type="number" default="10">
+  Maximum connection pool size.
+</ParamField>
+
+### PostgreSQL App Manager
+
+#### Configuration
+
+```bash
+APP_MANAGER_DRIVER=postgresql
+DATABASE_POSTGRES_HOST=postgres
+DATABASE_POSTGRES_PORT=5432
+DATABASE_POSTGRES_USERNAME=sockudo
+DATABASE_POSTGRES_PASSWORD=secret
+DATABASE_POSTGRES_DATABASE=sockudo
+DATABASE_POSTGRES_POOL_MIN=2
+DATABASE_POSTGRES_POOL_MAX=10
+```
+
+### DynamoDB App Manager
+
+AWS DynamoDB provides serverless, scalable application storage.
+
+#### Configuration
+
+```bash
+APP_MANAGER_DRIVER=dynamodb
+DATABASE_DYNAMODB_REGION=us-east-1
+DATABASE_DYNAMODB_TABLE_NAME=sockudo-applications
+DATABASE_DYNAMODB_ENDPOINT_URL=http://localstack:4566  # For local testing
+AWS_ACCESS_KEY_ID=your-access-key
+AWS_SECRET_ACCESS_KEY=your-secret-key
+```
+
+<ParamField path="DATABASE_DYNAMODB_REGION" type="string" required>
+  AWS region for DynamoDB.
+</ParamField>
+
+<ParamField path="DATABASE_DYNAMODB_TABLE_NAME" type="string" required>
+  DynamoDB table name.
+</ParamField>
+
+<ParamField path="DATABASE_DYNAMODB_ENDPOINT_URL" type="string">
+  Custom endpoint URL (for LocalStack or VPC endpoints).
+</ParamField>
+
+### App Manager Cache
+
+Enable caching of app configurations to reduce database load:
+
+```json
+{
+  "app_manager": {
+    "cache": {
+      "enabled": true,
+      "ttl": 300
+    }
+  }
+}
+```
+
+<ParamField path="app_manager.cache.enabled" type="boolean" default="false">
+  Enable caching of app configurations.
+</ParamField>
+
+<ParamField path="app_manager.cache.ttl" type="number" default="300">
+  Cache TTL in seconds (5 minutes by default).
+</ParamField>
+
+## Cache Backend
+
+The cache backend stores frequently accessed data like app configurations, rate limit counters, and channel metadata.
+
+### Available Drivers
+
+- `memory` - In-memory LRU cache (single instance only)
+- `redis` - Redis cache (supports horizontal scaling)
+- `redis-cluster` - Redis Cluster cache
+- `none` - Disable caching
+
+### Memory Cache
+
+```json
+{
+  "cache": {
+    "driver": "memory",
+    "memory": {
+      "ttl": 300,
+      "cleanup_interval": 60,
+      "max_capacity": 10000
+    }
+  }
+}
+```
+
+<ParamField path="cache.memory.ttl" type="number" default="300">
+  Default TTL for cached items in seconds.
+</ParamField>
+
+<ParamField path="cache.memory.cleanup_interval" type="number" default="60">
+  Interval for cleaning up expired cache entries in seconds.
+</ParamField>
+
+<ParamField path="cache.memory.max_capacity" type="number" default="10000">
+  Maximum number of items to store in cache before evicting least recently used.
+</ParamField>
+
+### Redis Cache
+
+```bash
+CACHE_DRIVER=redis
+CACHE_TTL_SECONDS=300
+
+# Uses same Redis configuration as adapter
+DATABASE_REDIS_HOST=localhost
+DATABASE_REDIS_PORT=6379
+DATABASE_REDIS_PASSWORD=secret
+```
+
+### Redis Cluster Cache
+
+```bash
+CACHE_DRIVER=redis-cluster
+CACHE_TTL_SECONDS=300
+
+# Uses Redis Cluster configuration
+REDIS_CLUSTER_NODES=redis-1:7000,redis-2:7001,redis-3:7002
+```
+
+## Queue Backend
+
+The queue backend processes background jobs like webhook delivery and batched event processing.
+
+### Available Drivers
+
+- `memory` - In-memory queue (single instance, not persistent)
+- `redis` - Redis-backed queue (persistent, supports horizontal scaling)
+- `redis-cluster` - Redis Cluster queue
+- `sqs` - AWS SQS queue (serverless, highly scalable)
+- `none` - Disable queue processing
+
+### Memory Queue
+
+```json
+{
+  "queue": {
+    "driver": "memory"
+  }
+}
+```
+
+Simple, fast, but jobs are lost on restart.
+
+### Redis Queue
+
+```json
+{
+  "queue": {
+    "driver": "redis"
+  }
+}
+```
+
+```bash
+QUEUE_DRIVER=redis
+QUEUE_REDIS_CONCURRENCY=5
+QUEUE_REDIS_PREFIX=sockudo_queue:
+```
+
+<ParamField path="QUEUE_REDIS_CONCURRENCY" type="number" default="5">
+  Number of concurrent queue workers.
+</ParamField>
+
+<ParamField path="QUEUE_REDIS_PREFIX" type="string" default="sockudo_queue:">
+  Redis key prefix for queue data.
+</ParamField>
+
+### Redis Cluster Queue
+
+```bash
+QUEUE_DRIVER=redis-cluster
+REDIS_CLUSTER_QUEUE_CONCURRENCY=5
+REDIS_CLUSTER_QUEUE_PREFIX=sockudo_queue:
+```
+
+### AWS SQS Queue
+
+```bash
+QUEUE_DRIVER=sqs
+QUEUE_SQS_REGION=us-east-1
+QUEUE_SQS_VISIBILITY_TIMEOUT=30
+QUEUE_SQS_MAX_MESSAGES=10
+QUEUE_SQS_WAIT_TIME_SECONDS=5
+QUEUE_SQS_CONCURRENCY=5
+QUEUE_SQS_FIFO=false
+QUEUE_SQS_ENDPOINT_URL=http://localstack:4566  # For local testing
+
+# AWS credentials
+AWS_ACCESS_KEY_ID=your-key
+AWS_SECRET_ACCESS_KEY=your-secret
+```
+
+<ParamField path="QUEUE_SQS_REGION" type="string" required>
+  AWS region for SQS.
+</ParamField>
+
+<ParamField path="QUEUE_SQS_VISIBILITY_TIMEOUT" type="number" default="30">
+  Message visibility timeout in seconds.
+</ParamField>
+
+<ParamField path="QUEUE_SQS_MAX_MESSAGES" type="number" default="10">
+  Maximum messages to receive per batch.
+</ParamField>
+
+<ParamField path="QUEUE_SQS_WAIT_TIME_SECONDS" type="number" default="5">
+  Long polling wait time in seconds.
+</ParamField>
+
+<ParamField path="QUEUE_SQS_CONCURRENCY" type="number" default="5">
+  Number of concurrent SQS workers.
+</ParamField>
+
+<ParamField path="QUEUE_SQS_FIFO" type="boolean" default="false">
+  Use FIFO queue (guarantees message order).
+</ParamField>
+
+## Rate Limiter Backend
+
+The rate limiter tracks API request counts to enforce rate limits.
+
+```bash
+RATE_LIMITER_ENABLED=true
+RATE_LIMITER_DRIVER=redis  # memory, redis, redis-cluster
+
+# API rate limits
+RATE_LIMITER_API_MAX_REQUESTS=100
+RATE_LIMITER_API_WINDOW_SECONDS=60
+RATE_LIMITER_API_TRUST_HOPS=0
+
+# WebSocket rate limits
+RATE_LIMITER_WS_MAX_REQUESTS=20
+RATE_LIMITER_WS_WINDOW_SECONDS=60
+```
+
+<ParamField path="RATE_LIMITER_ENABLED" type="boolean" default="false">
+  Enable rate limiting.
+</ParamField>
+
+<ParamField path="RATE_LIMITER_DRIVER" type="string" default="memory">
+  Backend driver: `memory`, `redis`, or `redis-cluster`.
+</ParamField>
+
+<ParamField path="RATE_LIMITER_API_MAX_REQUESTS" type="number" default="100">
+  Maximum API requests per window.
+</ParamField>
+
+<ParamField path="RATE_LIMITER_API_WINDOW_SECONDS" type="number" default="60">
+  Rate limit window in seconds.
+</ParamField>
+
+<ParamField path="RATE_LIMITER_API_TRUST_HOPS" type="number" default="0">
+  Number of reverse proxy hops to trust for client IP detection.
+</ParamField>
+
+## Feature Compilation
+
+Backends must be compiled into the binary. Use Cargo features:
+
+```bash
+# Local only (memory drivers)
+cargo build --release
+
+# With Redis
+cargo build --release --features "local,redis"
+
+# With MySQL
+cargo build --release --features "local,mysql"
+
+# With PostgreSQL and Redis Cluster
+cargo build --release --features "local,postgres,redis-cluster"
+
+# With AWS services (DynamoDB, SQS)
+cargo build --release --features "local,dynamodb,sqs"
+
+# All backends
+cargo build --release --features full
+```
+
+## Connection Pooling
+
+Database connections use pooling for optimal performance:
+
+```bash
+DATABASE_CONNECTION_POOL_SIZE=10
+DATABASE_POOLING_ENABLED=true
+DATABASE_POOL_MIN=2
+DATABASE_POOL_MAX=10
+```
+
+<ParamField path="DATABASE_POOL_MIN" type="number" default="2">
+  Minimum connections to maintain in pool.
+</ParamField>
+
+<ParamField path="DATABASE_POOL_MAX" type="number" default="10">
+  Maximum connections in pool.
+</ParamField>
+
+## Best Practices
+
+### Development
+
+- Use `memory` drivers for fastest setup
+- Use Docker Compose for local Redis/MySQL
+- Enable caching with short TTLs for quick iteration
+
+### Production
+
+- Use persistent storage (MySQL, PostgreSQL, DynamoDB) for app manager
+- Use Redis/Redis Cluster for cache and queue in multi-instance deployments
+- Enable app manager caching to reduce database load
+- Configure connection pooling based on expected load
+- Use SQS for queue in AWS environments (serverless, auto-scaling)
+- Enable rate limiting with Redis backend for accurate limits across instances
+
+### High Availability
+
+- Use Redis Sentinel or Redis Cluster for cache/queue
+- Use database replication for app manager
+- Configure appropriate retry policies for queue workers
+- Monitor queue depth and processing latency
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="SSL/TLS Configuration" icon="lock" href="/configuration/ssl-tls">
+    Enable HTTPS with certificates
+  </Card>
+  <Card title="WebSocket Settings" icon="code" href="/configuration/websocket">
+    Configure connection buffers and limits
+  </Card>
+</CardGroup>

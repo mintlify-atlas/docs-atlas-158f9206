@@ -1,0 +1,177 @@
+---
+title: 'User Management'
+description: 'Manage presence channel users and terminate connections'
+---
+
+## Get Channel Users
+
+<ParamField query="GET" value="/apps/{appId}/channels/{channelName}/users" type="endpoint">
+  Retrieve list of users in a presence channel
+</ParamField>
+
+### Authentication
+
+Same authentication requirements as [Trigger Event](/api/http/trigger-events#authentication).
+
+### Path Parameters
+
+<ParamField path="appId" type="string" required>
+  The application ID
+</ParamField>
+
+<ParamField path="channelName" type="string" required>
+  The presence channel name (must start with `presence-`)
+</ParamField>
+
+### Query Parameters
+
+Standard authentication query parameters only (`auth_key`, `auth_timestamp`, `auth_version`, `auth_signature`).
+
+### Response
+
+<ResponseField name="users" type="array">
+  Array of user objects in the presence channel
+  
+  <Expandable title="User Object">
+    <ResponseField name="id" type="string">
+      The user ID
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Examples
+
+<CodeGroup>
+
+```bash Get Users
+curl "https://api.example.com/apps/my-app/channels/presence-lobby/users?auth_key=key&auth_timestamp=1234567890&auth_version=1.0&auth_signature=abc123"
+```
+
+</CodeGroup>
+
+### Response Examples
+
+<CodeGroup>
+
+```json Success
+{
+  "users": [
+    {"id": "user-123"},
+    {"id": "user-456"},
+    {"id": "user-789"}
+  ]
+}
+```
+
+```json Empty Channel
+{
+  "users": []
+}
+```
+
+```json Error (Non-Presence Channel)
+{
+  "error": "Only presence channels support this endpoint"
+}
+```
+
+</CodeGroup>
+
+---
+
+## Terminate User Connections
+
+<ParamField query="POST" value="/apps/{appId}/users/{userId}/terminate_connections" type="endpoint">
+  Terminate all connections for a specific user
+</ParamField>
+
+### Authentication
+
+Same authentication requirements as [Trigger Event](/api/http/trigger-events#authentication).
+
+### Path Parameters
+
+<ParamField path="appId" type="string" required>
+  The application ID
+</ParamField>
+
+<ParamField path="userId" type="string" required>
+  The user ID whose connections should be terminated
+</ParamField>
+
+### Query Parameters
+
+Standard authentication query parameters only (`auth_key`, `auth_timestamp`, `auth_version`, `auth_signature`).
+
+Note: This endpoint typically does not have a request body. The `body_md5` parameter should be omitted from authentication.
+
+### Response
+
+<ResponseField name="ok" type="boolean">
+  `true` if the termination request was processed successfully
+</ResponseField>
+
+### Examples
+
+<CodeGroup>
+
+```bash Terminate User
+curl -X POST "https://api.example.com/apps/my-app/users/user-123/terminate_connections?auth_key=key&auth_timestamp=1234567890&auth_version=1.0&auth_signature=abc123"
+```
+
+</CodeGroup>
+
+### Response Examples
+
+<CodeGroup>
+
+```json Success
+{
+  "ok": true
+}
+```
+
+```json Error
+{
+  "error": "User connection termination failed: User not found"
+}
+```
+
+</CodeGroup>
+
+## Rate Limiting
+
+Same rate limit headers as [single event endpoint](/api/http/trigger-events#rate-limiting):
+
+- `X-RateLimit-Limit` - Maximum requests allowed per window
+- `X-RateLimit-Remaining` - Requests remaining in current window
+- `X-RateLimit-Reset` - Seconds until rate limit resets
+- `Retry-After` - Seconds to wait before retrying (when rate limited)
+
+## Error Codes
+
+| Status Code | Description |
+|-------------|-------------|
+| 200 | Success |
+| 400 | Bad Request (invalid channel name) |
+| 401 | Unauthorized (authentication failed) |
+| 404 | Application not found |
+| 500 | Internal Server Error (termination failed) |
+
+## Notes
+
+### Get Channel Users
+
+- Only works with presence channels (names starting with `presence-`)
+- Returns all unique users currently subscribed to the channel
+- User IDs come from the channel authentication data provided during subscription
+- Multiple connections from the same user ID are counted only once
+
+### Terminate User Connections
+
+- Terminates **all** WebSocket connections associated with the user ID
+- Works across all channels the user is subscribed to
+- Termination is graceful - connections receive proper close frames
+- In horizontal scaling setups, termination propagates across all nodes via the adapter
+- User can reconnect immediately after termination (this is not a ban)
+- Useful for forcing logout, session invalidation, or security incident response

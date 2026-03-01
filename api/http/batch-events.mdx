@@ -1,0 +1,228 @@
+---
+title: 'Batch Trigger Events'
+api: 'POST /apps/{appId}/batch_events'
+description: 'Trigger multiple events in a single request'
+---
+
+## Authentication
+
+Same authentication requirements as [Trigger Event](/api/http/trigger-events#authentication).
+
+## Path Parameters
+
+<ParamField path="appId" type="string" required>
+  The application ID
+</ParamField>
+
+## Request Body
+
+<ParamField body="batch" type="array" required>
+  Array of event objects. Limited by `max_event_batch_size` app setting.
+  
+  Each event object has the same structure as the [single event endpoint](/api/http/trigger-events):
+  
+  <Expandable title="Event Object">
+    <ParamField body="name" type="string" required>
+      Event name
+    </ParamField>
+    
+    <ParamField body="data" type="string | object" required>
+      Event payload
+    </ParamField>
+    
+    <ParamField body="channel" type="string">
+      Single channel name (use either `channel` or `channels`)
+    </ParamField>
+    
+    <ParamField body="channels" type="array">
+      Array of channel names
+    </ParamField>
+    
+    <ParamField body="socket_id" type="string">
+      Socket ID to exclude from receiving this event
+    </ParamField>
+    
+    <ParamField body="info" type="string">
+      Comma-separated info attributes (`subscription_count`, `user_count`)
+    </ParamField>
+    
+    <ParamField body="tags" type="object">
+      Key-value pairs for server-side filtering
+    </ParamField>
+    
+    <ParamField body="delta" type="boolean">
+      Per-message delta compression control (true/false/omit)
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Response
+
+<ResponseField name="batch" type="array">
+  Array of channel info objects (only returned if any event requested `info`). Each element corresponds to an event in the request batch.
+  
+  For events that didn't request info, returns empty object `{}`.
+  
+  For events with `info` parameter:
+  <Expandable title="Channel Info">
+    <ResponseField name="subscription_count" type="number">
+      Number of active subscriptions
+    </ResponseField>
+    
+    <ResponseField name="user_count" type="number">
+      Number of unique users (presence channels only)
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+If no events requested `info`, returns empty object `{}`.
+
+## Rate Limiting
+
+Same rate limit headers as [single event endpoint](/api/http/trigger-events#rate-limiting).
+
+## Examples
+
+<CodeGroup>
+
+```bash Basic Batch
+curl -X POST "https://api.example.com/apps/my-app/batch_events?auth_key=key&auth_timestamp=1234567890&auth_version=1.0&body_md5=abc123&auth_signature=def456" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "batch": [
+      {
+        "name": "order-created",
+        "channel": "orders",
+        "data": "{\"order_id\": 123}"
+      },
+      {
+        "name": "inventory-updated",
+        "channel": "inventory",
+        "data": "{\"item_id\": 456, \"quantity\": 10}"
+      }
+    ]
+  }'
+```
+
+```bash Batch with Info
+curl -X POST "https://api.example.com/apps/my-app/batch_events?auth_key=key&auth_timestamp=1234567890&auth_version=1.0&body_md5=abc123&auth_signature=def456" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "batch": [
+      {
+        "name": "price-update",
+        "channel": "ticker:BTC",
+        "data": {"price": 50000},
+        "info": "subscription_count"
+      },
+      {
+        "name": "user-joined",
+        "channel": "presence-lobby",
+        "data": "{\"user\": \"Alice\"}",
+        "info": "subscription_count,user_count"
+      }
+    ]
+  }'
+```
+
+```bash Multiple Channels per Event
+curl -X POST "https://api.example.com/apps/my-app/batch_events?auth_key=key&auth_timestamp=1234567890&auth_version=1.0&body_md5=abc123&auth_signature=def456" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "batch": [
+      {
+        "name": "market-update",
+        "channels": ["ticker:BTC", "ticker:ETH", "ticker:SOL"],
+        "data": {"timestamp": 1234567890}
+      }
+    ]
+  }'
+```
+
+```bash With Tags and Delta Control
+curl -X POST "https://api.example.com/apps/my-app/batch_events?auth_key=key&auth_timestamp=1234567890&auth_version=1.0&body_md5=abc123&auth_signature=def456" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "batch": [
+      {
+        "name": "match-event",
+        "channel": "match:123",
+        "data": "{\"type\": \"goal\"}",
+        "tags": {"event_type": "goal"},
+        "delta": true
+      },
+      {
+        "name": "snapshot",
+        "channel": "match:123",
+        "data": "{\"score\": \"2-1\"}",
+        "delta": false
+      }
+    ]
+  }'
+```
+
+</CodeGroup>
+
+## Response Examples
+
+<CodeGroup>
+
+```json Success (No Info Requested)
+{}
+```
+
+```json Success (With Info)
+{
+  "batch": [
+    {
+      "subscription_count": 42
+    },
+    {
+      "subscription_count": 15,
+      "user_count": 12
+    }
+  ]
+}
+```
+
+```json Error (Batch Size Exceeded)
+{
+  "error": "Batch size (150) exceeds limit (100)"
+}
+```
+
+</CodeGroup>
+
+## Processing Behavior
+
+### Sequential Processing for Delta Compression
+
+Events in a batch are processed **sequentially** (not in parallel) to ensure proper delta compression state management. When multiple events target the same channel, concurrent processing would cause race conditions where all events compute deltas against the same base message, corrupting the delta chain.
+
+Sequential processing ensures:
+- Each message's delta state is properly updated before the next message
+- Correct delta compression chains for events targeting the same channel
+- Deterministic ordering of events
+
+### Performance Characteristics
+
+- Batch endpoint is significantly faster than individual requests despite sequential processing
+- Single authentication overhead for entire batch
+- Single HTTP round-trip
+- Typical batch processing: 112-924μs for 10k subscribers with zero allocations
+- Per-channel broadcasting is still parallel within each event
+
+## Error Codes
+
+Same error codes as [single event endpoint](/api/http/trigger-events#error-codes).
+
+If any event in the batch fails validation, the entire batch is rejected and no events are triggered.
+
+## Notes
+
+- All events in the batch must be valid or the entire request fails
+- The `info` response array corresponds 1:1 with the request `batch` array
+- Events without `info` parameter return `{}` in the response array
+- For events with `channel` and `channels`, the first channel is used for the info response
+- Batch size limits are configurable per application via `max_event_batch_size`
+- Sequential processing ensures correct delta compression when multiple events target the same channel

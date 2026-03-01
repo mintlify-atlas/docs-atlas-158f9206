@@ -1,0 +1,233 @@
+---
+title: 'Trigger Event'
+api: 'POST /apps/{appId}/events'
+description: 'Trigger a single event to one or more channels'
+---
+
+## Authentication
+
+All HTTP API requests must be authenticated using HMAC-SHA256 signatures. Authentication can be provided via:
+
+1. **Query parameters** (recommended):
+   - `auth_key` - Your application key
+   - `auth_timestamp` - Unix timestamp (must be within 10 minutes of server time)
+   - `auth_version` - Always "1.0"
+   - `auth_signature` - HMAC-SHA256 signature
+   - `body_md5` - MD5 hash of request body (required for POST with non-empty body)
+
+2. **Authorization header**: `Authorization: key:signature`
+
+### Generating Signatures
+
+The signature is computed from:
+```
+POST\n/apps/{appId}/events\nauth_key={key}&auth_timestamp={timestamp}&auth_version=1.0&body_md5={md5}
+```
+
+All query parameters (except `auth_signature`) are sorted alphabetically and lowercased before signing.
+
+## Path Parameters
+
+<ParamField path="appId" type="string" required>
+  The application ID
+</ParamField>
+
+## Request Body
+
+<ParamField body="name" type="string" required>
+  Event name (max length configurable per app, default 200 characters)
+</ParamField>
+
+<ParamField body="data" type="string | object" required>
+  Event payload. Can be a JSON string or object. Size limited by `max_event_payload_in_kb` app setting.
+</ParamField>
+
+<ParamField body="channel" type="string">
+  Single channel name. Either `channel` or `channels` must be provided.
+</ParamField>
+
+<ParamField body="channels" type="array">
+  Array of channel names. Limited by `max_event_channels_at_once` app setting. Either `channel` or `channels` must be provided.
+</ParamField>
+
+<ParamField body="socket_id" type="string">
+  Socket ID to exclude from receiving the event (optional)
+</ParamField>
+
+<ParamField body="info" type="string">
+  Comma-separated list of attributes to include in response:
+  - `subscription_count` - Number of connections subscribed to each channel
+  - `user_count` - Number of unique users (presence channels only)
+</ParamField>
+
+<ParamField body="tags" type="object">
+  Key-value pairs for server-side filtering (requires `tag_filtering.enabled: true`). Tags are used for filtering but can be optionally stripped from messages sent to clients.
+</ParamField>
+
+<ParamField body="delta" type="boolean">
+  Per-message delta compression control:
+  - `true` - Force delta compression for this message (if client supports it)
+  - `false` - Force full message (skip delta compression)
+  - Omit to use channel/global configuration default
+</ParamField>
+
+## Response
+
+<ResponseField name="ok" type="boolean">
+  `true` if the event was triggered successfully (returned when `info` is not requested)
+</ResponseField>
+
+<ResponseField name="channels" type="object">
+  Channel information object (returned when `info` parameter is provided)
+  
+  <Expandable title="Channel Info">
+    <ResponseField name="subscription_count" type="number">
+      Number of active subscriptions to the channel
+    </ResponseField>
+    
+    <ResponseField name="user_count" type="number">
+      Number of unique users (presence channels only, when `info` includes `user_count`)
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Rate Limiting
+
+Responses include rate limit headers:
+
+- `X-RateLimit-Limit` - Maximum requests allowed per window
+- `X-RateLimit-Remaining` - Requests remaining in current window
+- `X-RateLimit-Reset` - Seconds until rate limit resets
+- `Retry-After` - Seconds to wait before retrying (when rate limited)
+
+## Examples
+
+<CodeGroup>
+
+```bash Simple Event
+curl -X POST "https://api.example.com/apps/my-app/events?auth_key=key&auth_timestamp=1234567890&auth_version=1.0&body_md5=fc820aa38714282f8300c2ca039cd034&auth_signature=abc123" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "order-update",
+    "channel": "orders",
+    "data": "{\"order_id\": 123, \"status\": \"shipped\"}"
+  }'
+```
+
+```bash Multiple Channels
+curl -X POST "https://api.example.com/apps/my-app/events?auth_key=key&auth_timestamp=1234567890&auth_version=1.0&body_md5=abc123&auth_signature=def456" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "price-update",
+    "channels": ["ticker:BTC", "ticker:ETH"],
+    "data": {"price": 50000, "timestamp": 1234567890}
+  }'
+```
+
+```bash With Info
+curl -X POST "https://api.example.com/apps/my-app/events?auth_key=key&auth_timestamp=1234567890&auth_version=1.0&body_md5=abc123&auth_signature=def456" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "message",
+    "channel": "presence-chat",
+    "data": "{\"text\": \"Hello\"}",
+    "info": "subscription_count,user_count"
+  }'
+```
+
+```bash Exclude Socket
+curl -X POST "https://api.example.com/apps/my-app/events?auth_key=key&auth_timestamp=1234567890&auth_version=1.0&body_md5=abc123&auth_signature=def456" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "typing",
+    "channel": "chat",
+    "data": "{\"user\": \"Alice\"}",
+    "socket_id": "123.456"
+  }'
+```
+
+```bash With Tags (Filtering)
+curl -X POST "https://api.example.com/apps/my-app/events?auth_key=key&auth_timestamp=1234567890&auth_version=1.0&body_md5=abc123&auth_signature=def456" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "match-event",
+    "channel": "match:123",
+    "data": "{\"type\": \"goal\", \"player\": \"Smith\"}",
+    "tags": {
+      "event_type": "goal",
+      "priority": "high"
+    }
+  }'
+```
+
+```bash Force Delta Compression
+curl -X POST "https://api.example.com/apps/my-app/events?auth_key=key&auth_timestamp=1234567890&auth_version=1.0&body_md5=abc123&auth_signature=def456" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "update",
+    "channel": "ticker",
+    "data": "{\"price\": 50100}",
+    "delta": true
+  }'
+```
+
+</CodeGroup>
+
+## Response Examples
+
+<CodeGroup>
+
+```json Success (No Info)
+{
+  "ok": true
+}
+```
+
+```json Success (With Info)
+{
+  "channels": {
+    "orders": {
+      "subscription_count": 42
+    },
+    "presence-chat": {
+      "subscription_count": 15,
+      "user_count": 12
+    }
+  }
+}
+```
+
+```json Error (Invalid Signature)
+{
+  "error": "API request authentication failed: Invalid API signature"
+}
+```
+
+```json Error (Channel Limit Exceeded)
+{
+  "error": "Number of channels (100) exceeds limit (10)"
+}
+```
+
+</CodeGroup>
+
+## Error Codes
+
+| Status Code | Description |
+|-------------|-------------|
+| 200 | Success |
+| 400 | Bad Request (invalid parameters, limit exceeded) |
+| 401 | Unauthorized (authentication failed) |
+| 404 | Application not found |
+| 413 | Payload Too Large |
+| 429 | Too Many Requests (rate limited) |
+| 500 | Internal Server Error |
+
+## Notes
+
+- Event names starting with `client-` are reserved for client events
+- Channel names have specific format requirements (see channel validation)
+- Private and presence channels require authenticated subscriptions from clients
+- Cache channels (`cache-*`) automatically cache the last event for new subscribers
+- Delta compression can significantly reduce bandwidth for similar consecutive messages (60-90% typical savings)
+- Tags enable server-side filtering with minimal overhead (12-94ns per filter evaluation)

@@ -1,0 +1,783 @@
+---
+title: "Environment Variables Reference"
+description: "Complete list of all Sockudo environment variables with defaults"
+---
+
+This page documents all environment variables supported by Sockudo. Environment variables have the highest priority in the configuration hierarchy.
+
+## Server Settings
+
+<ParamField path="ENVIRONMENT" type="string" default="development">
+  Server mode: `development`, `staging`, or `production`. Affects logging verbosity.
+</ParamField>
+
+<ParamField path="DEBUG" type="boolean" default="false">
+  Enable debug logging. Takes precedence over `DEBUG_MODE`.
+</ParamField>
+
+<ParamField path="DEBUG_MODE" type="boolean" default="false">
+  Enable debug logging (alternative to `DEBUG`).
+</ParamField>
+
+<ParamField path="LOG_LEVEL" type="string" default="info">
+  Log level: `error`, `warn`, `info`, `debug`, or `trace`.
+</ParamField>
+
+<ParamField path="HOST" type="string" default="0.0.0.0">
+  Server host binding address.
+</ParamField>
+
+<ParamField path="PORT" type="number" default="6001">
+  WebSocket server port.
+</ParamField>
+
+<ParamField path="METRICS_PORT" type="number" default="9601">
+  Prometheus metrics endpoint port.
+</ParamField>
+
+## Logging Configuration
+
+<ParamField path="LOG_OUTPUT_FORMAT" type="string" default="human">
+  Log format: `human` or `json`. **Must be set at startup via environment variable** (cannot be set in config file).
+</ParamField>
+
+<ParamField path="LOG_COLORS_ENABLED" type="boolean" default="true">
+  Enable/disable colors in human format logs.
+</ParamField>
+
+<ParamField path="LOG_INCLUDE_TARGET" type="boolean" default="true">
+  Include module target in log output.
+</ParamField>
+
+<ParamField path="LOG_FORMAT" type="string" default="text">
+  Structured logging format: `text` or `json`.
+</ParamField>
+
+<ParamField path="LOG_FILE_PATH" type="string">
+  Path to log file (if logging to file).
+</ParamField>
+
+<ParamField path="LOG_MAX_SIZE" type="string" default="10m">
+  Maximum log file size before rotation.
+</ParamField>
+
+<ParamField path="LOG_MAX_FILES" type="number" default="3">
+  Number of rotated log files to keep.
+</ParamField>
+
+## Driver Configuration
+
+<ParamField path="ADAPTER_DRIVER" type="string" default="local">
+  Adapter driver: `local`, `redis`, `redis-cluster`, or `nats`.
+</ParamField>
+
+<ParamField path="ADAPTER_ENABLE_SOCKET_COUNTING" type="boolean" default="true">
+  Enable socket counting for `get_sockets_count` API.
+</ParamField>
+
+<ParamField path="CACHE_DRIVER" type="string" default="memory">
+  Cache driver: `memory`, `redis`, `redis-cluster`, or `none`.
+</ParamField>
+
+<ParamField path="QUEUE_DRIVER" type="string" default="memory">
+  Queue driver: `memory`, `redis`, `redis-cluster`, `sqs`, or `none`.
+</ParamField>
+
+<ParamField path="APP_MANAGER_DRIVER" type="string" default="memory">
+  App manager driver: `memory`, `mysql`, `postgresql`, `dynamodb`, or `scylla`.
+</ParamField>
+
+<ParamField path="METRICS_DRIVER" type="string" default="prometheus">
+  Metrics driver: `prometheus`.
+</ParamField>
+
+<ParamField path="RATE_LIMITER_DRIVER" type="string" default="memory">
+  Rate limiter driver: `memory`, `redis`, or `redis-cluster`.
+</ParamField>
+
+## Redis Configuration
+
+<ParamField path="REDIS_URL" type="string">
+  Complete Redis connection URL. Overrides all individual Redis settings. Format: `redis://[username:password@]host:port/db`.
+</ParamField>
+
+<ParamField path="DATABASE_REDIS_HOST" type="string" default="localhost">
+  Redis server hostname.
+</ParamField>
+
+<ParamField path="DATABASE_REDIS_PORT" type="number" default="6379">
+  Redis server port.
+</ParamField>
+
+<ParamField path="DATABASE_REDIS_USERNAME" type="string">
+  Redis username (for Redis 6+ ACL).
+</ParamField>
+
+<ParamField path="DATABASE_REDIS_PASSWORD" type="string">
+  Redis password.
+</ParamField>
+
+<ParamField path="DATABASE_REDIS_DB" type="number" default="0">
+  Redis database number (0-15).
+</ParamField>
+
+<ParamField path="DATABASE_REDIS_KEY_PREFIX" type="string" default="sockudo:">
+  Prefix for all Redis keys.
+</ParamField>
+
+<ParamField path="REDIS_PASSWORD" type="string">
+  Redis password (alternative to `DATABASE_REDIS_PASSWORD`).
+</ParamField>
+
+<ParamField path="REDIS_CONNECTION_POOL_SIZE" type="number" default="10">
+  Redis connection pool size.
+</ParamField>
+
+## Redis Cluster Configuration
+
+<ParamField path="REDIS_CLUSTER_NODES" type="string">
+  Comma-separated list of Redis Cluster nodes. Format: `host1:port1,host2:port2` or `redis://host:port`.
+</ParamField>
+
+<ParamField path="DATABASE_REDIS_CLUSTER_NODES" type="string">
+  Alternative to `REDIS_CLUSTER_NODES`.
+</ParamField>
+
+<ParamField path="DATABASE_REDIS_CLUSTER_USERNAME" type="string">
+  Redis Cluster username.
+</ParamField>
+
+<ParamField path="DATABASE_REDIS_CLUSTER_PASSWORD" type="string">
+  Redis Cluster password.
+</ParamField>
+
+<ParamField path="DATABASE_REDIS_CLUSTER_USE_TLS" type="boolean" default="false">
+  Use TLS for Redis Cluster connections.
+</ParamField>
+
+<ParamField path="REDIS_CLUSTER_QUEUE_CONCURRENCY" type="number" default="5">
+  Queue concurrency for Redis Cluster.
+</ParamField>
+
+<ParamField path="REDIS_CLUSTER_QUEUE_PREFIX" type="string" default="sockudo_queue:">
+  Key prefix for Redis Cluster queue.
+</ParamField>
+
+## MySQL Configuration
+
+<ParamField path="DATABASE_MYSQL_HOST" type="string" default="mysql">
+  MySQL server hostname.
+</ParamField>
+
+<ParamField path="DATABASE_MYSQL_PORT" type="number" default="3306">
+  MySQL server port.
+</ParamField>
+
+<ParamField path="DATABASE_MYSQL_USERNAME" type="string" default="sockudo">
+  MySQL username.
+</ParamField>
+
+<ParamField path="DATABASE_MYSQL_PASSWORD" type="string">
+  MySQL password.
+</ParamField>
+
+<ParamField path="DATABASE_MYSQL_DATABASE" type="string" default="sockudo">
+  MySQL database name.
+</ParamField>
+
+<ParamField path="DATABASE_MYSQL_TABLE_NAME" type="string" default="applications">
+  MySQL table name for applications.
+</ParamField>
+
+<ParamField path="DATABASE_MYSQL_POOL_MIN" type="number" default="2">
+  Minimum MySQL connection pool size.
+</ParamField>
+
+<ParamField path="DATABASE_MYSQL_POOL_MAX" type="number" default="10">
+  Maximum MySQL connection pool size.
+</ParamField>
+
+<ParamField path="MYSQL_ROOT_PASSWORD" type="string">
+  MySQL root password (for Docker deployments).
+</ParamField>
+
+<ParamField path="MYSQL_PASSWORD" type="string">
+  MySQL password (alternative).
+</ParamField>
+
+## PostgreSQL Configuration
+
+<ParamField path="DATABASE_POSTGRES_HOST" type="string" default="postgres">
+  PostgreSQL server hostname.
+</ParamField>
+
+<ParamField path="DATABASE_POSTGRES_PORT" type="number" default="5432">
+  PostgreSQL server port.
+</ParamField>
+
+<ParamField path="DATABASE_POSTGRES_USERNAME" type="string" default="sockudo">
+  PostgreSQL username.
+</ParamField>
+
+<ParamField path="DATABASE_POSTGRES_PASSWORD" type="string">
+  PostgreSQL password.
+</ParamField>
+
+<ParamField path="DATABASE_POSTGRES_DATABASE" type="string" default="sockudo">
+  PostgreSQL database name.
+</ParamField>
+
+<ParamField path="DATABASE_POSTGRES_POOL_MIN" type="number" default="2">
+  Minimum PostgreSQL connection pool size.
+</ParamField>
+
+<ParamField path="DATABASE_POSTGRES_POOL_MAX" type="number" default="10">
+  Maximum PostgreSQL connection pool size.
+</ParamField>
+
+## DynamoDB Configuration
+
+<ParamField path="DATABASE_DYNAMODB_REGION" type="string" default="us-east-1">
+  AWS region for DynamoDB.
+</ParamField>
+
+<ParamField path="DATABASE_DYNAMODB_TABLE_NAME" type="string" default="sockudo-applications">
+  DynamoDB table name.
+</ParamField>
+
+<ParamField path="DATABASE_DYNAMODB_ENDPOINT_URL" type="string">
+  Custom DynamoDB endpoint (for LocalStack or VPC endpoints).
+</ParamField>
+
+## NATS Configuration
+
+<ParamField path="NATS_SERVERS" type="string">
+  Comma-separated list of NATS servers. Format: `nats://host:port`.
+</ParamField>
+
+<ParamField path="NATS_USERNAME" type="string">
+  NATS username.
+</ParamField>
+
+<ParamField path="NATS_PASSWORD" type="string">
+  NATS password.
+</ParamField>
+
+<ParamField path="NATS_TOKEN" type="string">
+  NATS authentication token.
+</ParamField>
+
+<ParamField path="NATS_CONNECTION_TIMEOUT_MS" type="number" default="5000">
+  NATS connection timeout in milliseconds.
+</ParamField>
+
+<ParamField path="NATS_REQUEST_TIMEOUT_MS" type="number" default="5000">
+  NATS request timeout in milliseconds.
+</ParamField>
+
+## AWS Configuration
+
+<ParamField path="AWS_REGION" type="string" default="us-east-1">
+  AWS region.
+</ParamField>
+
+<ParamField path="AWS_ACCESS_KEY_ID" type="string">
+  AWS access key ID.
+</ParamField>
+
+<ParamField path="AWS_SECRET_ACCESS_KEY" type="string">
+  AWS secret access key.
+</ParamField>
+
+<ParamField path="AWS_PROFILE" type="string" default="default">
+  AWS CLI profile name.
+</ParamField>
+
+## SQS Queue Configuration
+
+<ParamField path="QUEUE_SQS_REGION" type="string" default="us-east-1">
+  AWS region for SQS.
+</ParamField>
+
+<ParamField path="QUEUE_SQS_VISIBILITY_TIMEOUT" type="number" default="30">
+  SQS message visibility timeout in seconds.
+</ParamField>
+
+<ParamField path="QUEUE_SQS_MAX_MESSAGES" type="number" default="10">
+  Maximum messages to receive per batch.
+</ParamField>
+
+<ParamField path="QUEUE_SQS_WAIT_TIME_SECONDS" type="number" default="5">
+  Long polling wait time in seconds.
+</ParamField>
+
+<ParamField path="QUEUE_SQS_CONCURRENCY" type="number" default="5">
+  Number of concurrent SQS workers.
+</ParamField>
+
+<ParamField path="QUEUE_SQS_FIFO" type="boolean" default="false">
+  Use FIFO queue.
+</ParamField>
+
+<ParamField path="QUEUE_SQS_ENDPOINT_URL" type="string">
+  Custom SQS endpoint (for LocalStack).
+</ParamField>
+
+## SSL/TLS Configuration
+
+<ParamField path="SSL_ENABLED" type="boolean" default="false">
+  Enable SSL/TLS.
+</ParamField>
+
+<ParamField path="SSL_CERT_PATH" type="string" default="/app/ssl/cert.pem">
+  Path to SSL certificate file.
+</ParamField>
+
+<ParamField path="SSL_KEY_PATH" type="string" default="/app/ssl/key.pem">
+  Path to SSL private key file.
+</ParamField>
+
+<ParamField path="SSL_REDIRECT_HTTP" type="boolean" default="false">
+  Redirect HTTP to HTTPS.
+</ParamField>
+
+<ParamField path="SSL_HTTP_PORT" type="number" default="80">
+  HTTP port for redirects.
+</ParamField>
+
+<ParamField path="DOMAIN" type="string" default="localhost">
+  Domain name for SSL certificates.
+</ParamField>
+
+## Unix Socket Configuration
+
+<ParamField path="UNIX_SOCKET_ENABLED" type="boolean" default="false">
+  Enable Unix socket server.
+</ParamField>
+
+<ParamField path="UNIX_SOCKET_PATH" type="string" default="/var/run/sockudo/sockudo.sock">
+  Unix socket file path.
+</ParamField>
+
+<ParamField path="UNIX_SOCKET_PERMISSION_MODE" type="string" default="660">
+  Socket file permissions in octal (e.g., "660", "755").
+</ParamField>
+
+## WebSocket Configuration
+
+<ParamField path="WEBSOCKET_MAX_PAYLOAD_KB" type="number" default="64">
+  Maximum message payload size in kilobytes.
+</ParamField>
+
+<ParamField path="WEBSOCKET_MAX_MESSAGES" type="number" default="1000">
+  Maximum messages buffered per connection. Set to "none" or "0" to disable.
+</ParamField>
+
+<ParamField path="WEBSOCKET_MAX_BYTES" type="number" default="1048576">
+  Maximum bytes buffered per connection. Set to "none" or "0" to disable.
+</ParamField>
+
+<ParamField path="WEBSOCKET_DISCONNECT_ON_BUFFER_FULL" type="boolean" default="false">
+  Disconnect clients when buffer is full (vs. dropping messages).
+</ParamField>
+
+<ParamField path="WEBSOCKET_MAX_MESSAGE_SIZE" type="number" default="67108864">
+  Maximum WebSocket message size in bytes (64MB).
+</ParamField>
+
+<ParamField path="WEBSOCKET_MAX_FRAME_SIZE" type="number" default="16777216">
+  Maximum WebSocket frame size in bytes (16MB).
+</ParamField>
+
+<ParamField path="WEBSOCKET_WRITE_BUFFER_SIZE" type="number" default="16384">
+  Write buffer size in bytes (16KB).
+</ParamField>
+
+<ParamField path="WEBSOCKET_MAX_BACKPRESSURE" type="number" default="1048576">
+  Maximum backpressure in bytes (1MB).
+</ParamField>
+
+<ParamField path="WEBSOCKET_AUTO_PING" type="boolean" default="true">
+  Enable automatic WebSocket ping frames.
+</ParamField>
+
+<ParamField path="WEBSOCKET_PING_INTERVAL" type="number" default="30">
+  Ping interval in seconds.
+</ParamField>
+
+<ParamField path="WEBSOCKET_IDLE_TIMEOUT" type="number" default="120">
+  Idle timeout in seconds.
+</ParamField>
+
+<ParamField path="WEBSOCKET_COMPRESSION" type="string" default="disabled">
+  WebSocket compression: `enabled` or `disabled`.
+</ParamField>
+
+## Application Configuration
+
+<ParamField path="SOCKUDO_DEFAULT_APP_ID" type="string" default="demo-app">
+  Default application ID.
+</ParamField>
+
+<ParamField path="SOCKUDO_DEFAULT_APP_KEY" type="string" default="demo-key">
+  Default application key.
+</ParamField>
+
+<ParamField path="SOCKUDO_DEFAULT_APP_SECRET" type="string" default="demo-secret">
+  Default application secret.
+</ParamField>
+
+<ParamField path="SOCKUDO_DEFAULT_APP_ENABLED" type="boolean" default="true">
+  Enable default application.
+</ParamField>
+
+<ParamField path="SOCKUDO_ENABLE_CLIENT_MESSAGES" type="boolean" default="true">
+  Enable client-to-client messages.
+</ParamField>
+
+<ParamField path="SOCKUDO_DEFAULT_APP_ENABLE_USER_AUTHENTICATION" type="boolean" default="false">
+  Enable user authentication for default app.
+</ParamField>
+
+<ParamField path="SOCKUDO_DEFAULT_APP_ENABLE_WATCHLIST_EVENTS" type="boolean" default="false">
+  Enable watchlist events for default app.
+</ParamField>
+
+<ParamField path="SOCKUDO_DEFAULT_APP_ALLOWED_ORIGINS" type="string">
+  Comma-separated list of allowed origins. Supports wildcards (e.g., `https://app.example.com,*.staging.example.com`).
+</ParamField>
+
+<ParamField path="SOCKUDO_DEFAULT_APP_MAX_CONNECTIONS" type="number" default="1000">
+  Maximum concurrent connections per app.
+</ParamField>
+
+<ParamField path="SOCKUDO_DEFAULT_APP_MAX_CLIENT_EVENTS_PER_SECOND" type="number" default="100">
+  Maximum client events per second.
+</ParamField>
+
+<ParamField path="SOCKUDO_DEFAULT_APP_MAX_READ_REQUESTS_PER_SECOND" type="number" default="100">
+  Maximum read requests per second.
+</ParamField>
+
+<ParamField path="SOCKUDO_DEFAULT_APP_MAX_BACKEND_EVENTS_PER_SECOND" type="number" default="100">
+  Maximum backend events per second.
+</ParamField>
+
+<ParamField path="SOCKUDO_DEFAULT_APP_MAX_PRESENCE_MEMBERS_PER_CHANNEL" type="number" default="100">
+  Maximum presence members per channel.
+</ParamField>
+
+<ParamField path="SOCKUDO_DEFAULT_APP_MAX_PRESENCE_MEMBER_SIZE_IN_KB" type="number" default="2">
+  Maximum presence member data size in KB.
+</ParamField>
+
+<ParamField path="SOCKUDO_DEFAULT_APP_MAX_CHANNEL_NAME_LENGTH" type="number" default="200">
+  Maximum channel name length.
+</ParamField>
+
+<ParamField path="SOCKUDO_DEFAULT_APP_MAX_EVENT_CHANNELS_AT_ONCE" type="number" default="100">
+  Maximum channels per event.
+</ParamField>
+
+<ParamField path="SOCKUDO_DEFAULT_APP_MAX_EVENT_NAME_LENGTH" type="number" default="200">
+  Maximum event name length.
+</ParamField>
+
+<ParamField path="SOCKUDO_DEFAULT_APP_MAX_EVENT_PAYLOAD_IN_KB" type="number" default="100">
+  Maximum event payload size in KB.
+</ParamField>
+
+<ParamField path="SOCKUDO_DEFAULT_APP_MAX_EVENT_BATCH_SIZE" type="number" default="10">
+  Maximum events per batch.
+</ParamField>
+
+## Timeouts
+
+<ParamField path="SHUTDOWN_GRACE_PERIOD" type="number" default="10">
+  Graceful shutdown timeout in seconds.
+</ParamField>
+
+<ParamField path="USER_AUTHENTICATION_TIMEOUT" type="number" default="3600">
+  User authentication token TTL in seconds.
+</ParamField>
+
+<ParamField path="ACTIVITY_TIMEOUT" type="number" default="120">
+  Connection activity timeout in seconds.
+</ParamField>
+
+## Rate Limiting
+
+<ParamField path="RATE_LIMITER_ENABLED" type="boolean" default="true">
+  Enable rate limiting.
+</ParamField>
+
+<ParamField path="RATE_LIMITER_API_MAX_REQUESTS" type="number" default="100">
+  Maximum API requests per window.
+</ParamField>
+
+<ParamField path="RATE_LIMITER_API_WINDOW_SECONDS" type="number" default="60">
+  API rate limit window in seconds.
+</ParamField>
+
+<ParamField path="RATE_LIMITER_API_TRUST_HOPS" type="number" default="0">
+  Number of proxy hops to trust for IP detection.
+</ParamField>
+
+<ParamField path="RATE_LIMITER_WS_MAX_REQUESTS" type="number" default="20">
+  Maximum WebSocket requests per window.
+</ParamField>
+
+<ParamField path="RATE_LIMITER_WS_WINDOW_SECONDS" type="number" default="60">
+  WebSocket rate limit window in seconds.
+</ParamField>
+
+## Metrics
+
+<ParamField path="METRICS_ENABLED" type="boolean" default="true">
+  Enable Prometheus metrics.
+</ParamField>
+
+<ParamField path="METRICS_HOST" type="string" default="0.0.0.0">
+  Metrics endpoint host.
+</ParamField>
+
+<ParamField path="METRICS_PROMETHEUS_PREFIX" type="string" default="sockudo_">
+  Prometheus metrics prefix.
+</ParamField>
+
+<ParamField path="MONITORING_ENABLED" type="boolean" default="false">
+  Enable monitoring stack (Prometheus + Grafana).
+</ParamField>
+
+<ParamField path="PROMETHEUS_RETENTION" type="string" default="30d">
+  Prometheus data retention period.
+</ParamField>
+
+<ParamField path="GRAFANA_PASSWORD" type="string" default="admin123">
+  Grafana admin password.
+</ParamField>
+
+## Queue Configuration
+
+<ParamField path="QUEUE_REDIS_CONCURRENCY" type="number" default="5">
+  Redis queue worker concurrency.
+</ParamField>
+
+<ParamField path="QUEUE_REDIS_PREFIX" type="string" default="sockudo_queue:">
+  Redis queue key prefix.
+</ParamField>
+
+## Webhook Configuration
+
+<ParamField path="WEBHOOK_BATCHING_ENABLED" type="boolean" default="true">
+  Enable webhook batching.
+</ParamField>
+
+<ParamField path="WEBHOOK_BATCHING_DURATION" type="number" default="50">
+  Webhook batching duration in milliseconds.
+</ParamField>
+
+## Cache Configuration
+
+<ParamField path="CACHE_TTL_SECONDS" type="number" default="300">
+  Default cache TTL in seconds.
+</ParamField>
+
+<ParamField path="CACHE_CLEANUP_INTERVAL" type="number" default="60">
+  Cache cleanup interval in seconds.
+</ParamField>
+
+<ParamField path="CACHE_MAX_CAPACITY" type="number" default="10000">
+  Maximum cache capacity (items).
+</ParamField>
+
+## Database Connection Pooling
+
+<ParamField path="DATABASE_CONNECTION_POOL_SIZE" type="number" default="10">
+  Database connection pool size.
+</ParamField>
+
+<ParamField path="DATABASE_POOLING_ENABLED" type="boolean" default="true">
+  Enable connection pooling.
+</ParamField>
+
+<ParamField path="DATABASE_POOL_MIN" type="number" default="2">
+  Minimum pool connections.
+</ParamField>
+
+<ParamField path="DATABASE_POOL_MAX" type="number" default="10">
+  Maximum pool connections.
+</ParamField>
+
+## CORS Configuration
+
+<ParamField path="CORS_ORIGINS" type="string" default="*">
+  Allowed CORS origins (comma-separated).
+</ParamField>
+
+<ParamField path="CORS_METHODS" type="string" default="GET,POST,OPTIONS">
+  Allowed CORS methods.
+</ParamField>
+
+<ParamField path="CORS_HEADERS" type="string" default="Authorization,Content-Type,X-Requested-With,Accept">
+  Allowed CORS headers.
+</ParamField>
+
+<ParamField path="CORS_CREDENTIALS" type="boolean" default="true">
+  Allow CORS credentials.
+</ParamField>
+
+## Instance Configuration
+
+<ParamField path="INSTANCE_PROCESS_ID" type="string" default="sockudo-docker-1">
+  Unique process identifier for multi-instance deployments.
+</ParamField>
+
+## Cluster Configuration
+
+<ParamField path="CLUSTER_HOSTNAME" type="string" default="localhost">
+  Cluster hostname.
+</ParamField>
+
+<ParamField path="CLUSTER_PORT" type="number" default="6002">
+  Cluster communication port.
+</ParamField>
+
+<ParamField path="CLUSTER_HELLO_INTERVAL" type="number" default="5000">
+  Cluster hello interval in milliseconds.
+</ParamField>
+
+<ParamField path="CLUSTER_CHECK_INTERVAL" type="number" default="10000">
+  Cluster health check interval in milliseconds.
+</ParamField>
+
+<ParamField path="CLUSTER_NODE_TIMEOUT" type="number" default="30000">
+  Cluster node timeout in milliseconds.
+</ParamField>
+
+<ParamField path="CLUSTER_MASTER_TIMEOUT" type="number" default="60000">
+  Cluster master timeout in milliseconds.
+</ParamField>
+
+## Health Check
+
+<ParamField path="HEALTH_CHECK_INTERVAL" type="number" default="30">
+  Health check interval in seconds.
+</ParamField>
+
+<ParamField path="HEALTH_CHECK_TIMEOUT" type="number" default="10">
+  Health check timeout in seconds.
+</ParamField>
+
+<ParamField path="HEALTH_CHECK_RETRIES" type="number" default="3">
+  Health check retry count.
+</ParamField>
+
+<ParamField path="HEALTH_CHECK_START_PERIOD" type="number" default="30">
+  Health check start period in seconds.
+</ParamField>
+
+## Docker/Testing
+
+<ParamField path="SOCKUDO_REPLICAS" type="number" default="1">
+  Number of Sockudo replicas (Docker Compose).
+</ParamField>
+
+<ParamField path="LOAD_BALANCER_ENABLED" type="boolean" default="false">
+  Enable load balancer (Docker Compose).
+</ParamField>
+
+<ParamField path="DEV_TOOLS_ENABLED" type="boolean" default="true">
+  Enable development tools (Redis Commander, PHPMyAdmin).
+</ParamField>
+
+<ParamField path="TEST_MODE" type="boolean" default="false">
+  Enable test mode.
+</ParamField>
+
+<ParamField path="TEST_DATABASE_URL" type="string">
+  Test database connection URL.
+</ParamField>
+
+<ParamField path="TEST_REDIS_URL" type="string">
+  Test Redis connection URL.
+</ParamField>
+
+## JWT Configuration
+
+<ParamField path="JWT_SECRET" type="string">
+  JWT secret for authentication. Generate with: `openssl rand -base64 32`.
+</ParamField>
+
+## Backup Configuration
+
+<ParamField path="BACKUP_RETENTION_DAYS" type="number" default="30">
+  Backup retention period in days.
+</ParamField>
+
+<ParamField path="BACKUP_SCHEDULE" type="string" default="0 2 * * *">
+  Backup schedule in cron format.
+</ParamField>
+
+## Resource Limits (Docker)
+
+<ParamField path="SOCKUDO_MEMORY_LIMIT" type="string" default="512M">
+  Memory limit for Sockudo container.
+</ParamField>
+
+<ParamField path="SOCKUDO_CPU_LIMIT" type="string" default="1.0">
+  CPU limit for Sockudo container.
+</ParamField>
+
+<ParamField path="SOCKUDO_MEMORY_RESERVATION" type="string" default="256M">
+  Memory reservation for Sockudo container.
+</ParamField>
+
+<ParamField path="SOCKUDO_CPU_RESERVATION" type="string" default="0.5">
+  CPU reservation for Sockudo container.
+</ParamField>
+
+<ParamField path="REDIS_MEMORY_LIMIT" type="string" default="256M">
+  Memory limit for Redis container.
+</ParamField>
+
+<ParamField path="REDIS_CPU_LIMIT" type="string" default="0.5">
+  CPU limit for Redis container.
+</ParamField>
+
+<ParamField path="MYSQL_MEMORY_LIMIT" type="string" default="512M">
+  Memory limit for MySQL container.
+</ParamField>
+
+<ParamField path="MYSQL_CPU_LIMIT" type="string" default="1.0">
+  CPU limit for MySQL container.
+</ParamField>
+
+## Development Ports
+
+<ParamField path="REDIS_COMMANDER_PORT" type="number" default="8081">
+  Redis Commander web interface port.
+</ParamField>
+
+<ParamField path="PHPMYADMIN_PORT" type="number" default="8080">
+  PHPMyAdmin web interface port.
+</ParamField>
+
+<ParamField path="MAILHOG_SMTP_PORT" type="number" default="1025">
+  MailHog SMTP port.
+</ParamField>
+
+<ParamField path="MAILHOG_WEB_PORT" type="number" default="8025">
+  MailHog web interface port.
+</ParamField>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Configuration Overview" icon="gear" href="/configuration/overview">
+    Understand configuration hierarchy
+  </Card>
+  <Card title="Production Deployment" icon="rocket" href="/deployment/production">
+    Deploy Sockudo in production
+  </Card>
+</CardGroup>

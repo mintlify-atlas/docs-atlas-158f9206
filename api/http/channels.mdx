@@ -1,0 +1,260 @@
+---
+title: 'Channel Queries'
+description: 'Query channel information and statistics'
+---
+
+## Get Channels List
+
+<ParamField query="GET" value="/apps/{appId}/channels" type="endpoint">
+  Retrieve a list of all active channels for an application
+</ParamField>
+
+### Authentication
+
+Same authentication requirements as [Trigger Event](/api/http/trigger-events#authentication).
+
+### Path Parameters
+
+<ParamField path="appId" type="string" required>
+  The application ID
+</ParamField>
+
+### Query Parameters
+
+<ParamField query="filter_by_prefix" type="string">
+  Filter channels by name prefix (e.g., `presence-` for only presence channels)
+</ParamField>
+
+<ParamField query="info" type="string">
+  Comma-separated attributes to include:
+  - `user_count` - Number of unique users (presence channels only)
+  
+  Note: When requesting `user_count` without `filter_by_prefix=presence-`, an error is returned if non-presence channels exist.
+</ParamField>
+
+Plus standard authentication query parameters (`auth_key`, `auth_timestamp`, `auth_version`, `auth_signature`).
+
+### Response
+
+<ResponseField name="channels" type="object">
+  Object with channel names as keys and channel info as values
+  
+  <Expandable title="Channel Info">
+    <ResponseField name="user_count" type="number">
+      Number of unique users (only when `info=user_count` and channel is presence type)
+    </ResponseField>
+  </Expandable>
+  
+  Channels with no info requested return empty object `{}`.
+</ResponseField>
+
+### Examples
+
+<CodeGroup>
+
+```bash All Channels
+curl "https://api.example.com/apps/my-app/channels?auth_key=key&auth_timestamp=1234567890&auth_version=1.0&auth_signature=abc123"
+```
+
+```bash Filter by Prefix
+curl "https://api.example.com/apps/my-app/channels?filter_by_prefix=presence-&auth_key=key&auth_timestamp=1234567890&auth_version=1.0&auth_signature=abc123"
+```
+
+```bash With User Count
+curl "https://api.example.com/apps/my-app/channels?filter_by_prefix=presence-&info=user_count&auth_key=key&auth_timestamp=1234567890&auth_version=1.0&auth_signature=abc123"
+```
+
+</CodeGroup>
+
+### Response Examples
+
+<CodeGroup>
+
+```json All Channels (No Info)
+{
+  "channels": {
+    "orders": {},
+    "inventory": {},
+    "presence-lobby": {}
+  }
+}
+```
+
+```json With User Count
+{
+  "channels": {
+    "presence-lobby": {
+      "user_count": 12
+    },
+    "presence-chat": {
+      "user_count": 8
+    }
+  }
+}
+```
+
+</CodeGroup>
+
+---
+
+## Get Channel Info
+
+<ParamField query="GET" value="/apps/{appId}/channels/{channelName}" type="endpoint">
+  Retrieve detailed information about a specific channel
+</ParamField>
+
+### Authentication
+
+Same authentication requirements as [Trigger Event](/api/http/trigger-events#authentication).
+
+### Path Parameters
+
+<ParamField path="appId" type="string" required>
+  The application ID
+</ParamField>
+
+<ParamField path="channelName" type="string" required>
+  The channel name
+</ParamField>
+
+### Query Parameters
+
+<ParamField query="info" type="string">
+  Comma-separated attributes to include:
+  - `subscription_count` - Number of active subscriptions
+  - `user_count` - Number of unique users (presence channels only)
+  - `cache` - Cached event data (cache channels only)
+</ParamField>
+
+Plus standard authentication query parameters.
+
+### Response
+
+<ResponseField name="occupied" type="boolean">
+  Whether the channel has any active subscriptions
+</ResponseField>
+
+<ResponseField name="subscription_count" type="number">
+  Number of active subscriptions (when `info` includes `subscription_count`)
+</ResponseField>
+
+<ResponseField name="user_count" type="number">
+  Number of unique users (when `info` includes `user_count` and channel is presence type)
+</ResponseField>
+
+<ResponseField name="cache" type="object">
+  Cached event data (when `info` includes `cache` and channel starts with `cache-`)
+  
+  <Expandable title="Cache Data">
+    <ResponseField name="event" type="string">
+      Cached event name
+    </ResponseField>
+    
+    <ResponseField name="channel" type="string">
+      Channel name
+    </ResponseField>
+    
+    <ResponseField name="data" type="string | object">
+      Cached event data
+    </ResponseField>
+    
+    <ResponseField name="ttl" type="number">
+      Time-to-live in seconds
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Examples
+
+<CodeGroup>
+
+```bash Basic Info
+curl "https://api.example.com/apps/my-app/channels/orders?auth_key=key&auth_timestamp=1234567890&auth_version=1.0&auth_signature=abc123"
+```
+
+```bash With Subscription Count
+curl "https://api.example.com/apps/my-app/channels/orders?info=subscription_count&auth_key=key&auth_timestamp=1234567890&auth_version=1.0&auth_signature=abc123"
+```
+
+```bash Presence Channel
+curl "https://api.example.com/apps/my-app/channels/presence-lobby?info=subscription_count,user_count&auth_key=key&auth_timestamp=1234567890&auth_version=1.0&auth_signature=abc123"
+```
+
+```bash Cache Channel
+curl "https://api.example.com/apps/my-app/channels/cache-ticker?info=cache&auth_key=key&auth_timestamp=1234567890&auth_version=1.0&auth_signature=abc123"
+```
+
+</CodeGroup>
+
+### Response Examples
+
+<CodeGroup>
+
+```json Basic (No Info)
+{
+  "occupied": true
+}
+```
+
+```json With Subscription Count
+{
+  "occupied": true,
+  "subscription_count": 42
+}
+```
+
+```json Presence Channel
+{
+  "occupied": true,
+  "subscription_count": 15,
+  "user_count": 12
+}
+```
+
+```json Cache Channel with Data
+{
+  "occupied": true,
+  "cache": {
+    "event": "price-update",
+    "channel": "cache-ticker",
+    "data": "{\"price\": 50000}",
+    "ttl": 3456
+  }
+}
+```
+
+```json Channel Not Occupied
+{
+  "occupied": false
+}
+```
+
+```json Error (User Count on Non-Presence)
+{
+  "error": "user_count is only available for presence channels"
+}
+```
+
+</CodeGroup>
+
+## Rate Limiting
+
+Same rate limit headers as [single event endpoint](/api/http/trigger-events#rate-limiting).
+
+## Error Codes
+
+| Status Code | Description |
+|-------------|-------------|
+| 200 | Success |
+| 400 | Bad Request (invalid channel name, invalid info parameter) |
+| 401 | Unauthorized (authentication failed) |
+| 404 | Application not found |
+| 500 | Internal Server Error |
+
+## Notes
+
+- Channel names must follow validation rules (no spaces, special character restrictions)
+- Only occupied channels (with active subscriptions) are returned in the channels list
+- `user_count` is only available for presence channels (those starting with `presence-`)
+- Cache channels (`cache-*`) store the last published event for 1 hour (3600 seconds TTL)
+- Empty channels are automatically cleaned up by the system

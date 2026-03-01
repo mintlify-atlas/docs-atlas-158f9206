@@ -1,0 +1,442 @@
+---
+title: "Adapter Configuration"
+description: "Configure connection management and horizontal scaling adapters"
+---
+
+Adapters handle connection management, channel subscriptions, and inter-node communication in Sockudo. The adapter you choose determines how Sockudo scales horizontally.
+
+## Available Adapters
+
+<CardGroup cols={2}>
+  <Card title="Local" icon="computer">
+    Single-instance, in-memory adapter. No external dependencies.
+  </Card>
+  <Card title="Redis" icon="database">
+    Pub/Sub-based horizontal scaling using Redis.
+  </Card>
+  <Card title="Redis Cluster" icon="server">
+    Distributed Redis Cluster support for high availability.
+  </Card>
+  <Card title="NATS" icon="message">
+    Lightweight messaging with NATS for horizontal scaling.
+  </Card>
+</CardGroup>
+
+## Adapter Selection
+
+Set the adapter driver in your configuration:
+
+```json
+{
+  "adapter": {
+    "driver": "redis",
+    "enable_socket_counting": true
+  }
+}
+```
+
+Or via environment variable:
+
+```bash
+ADAPTER_DRIVER=redis  # local, redis, redis-cluster, nats
+```
+
+## Local Adapter
+
+The local adapter stores all connection and subscription data in memory. It's suitable for:
+
+- Single-instance deployments
+- Development and testing
+- Low-traffic applications
+
+### Configuration
+
+```json
+{
+  "adapter": {
+    "driver": "local",
+    "enable_socket_counting": true
+  }
+}
+```
+
+<ParamField path="driver" type="string" required>
+  Set to `"local"` for in-memory adapter.
+</ParamField>
+
+<ParamField path="enable_socket_counting" type="boolean" default="true">
+  Enable counting of active sockets per channel. Disable for performance if you don't use the `get_sockets_count` API.
+</ParamField>
+
+<Note>
+  The local adapter does **not** support horizontal scaling. All connections must connect to the same instance.
+</Note>
+
+## Redis Adapter
+
+The Redis adapter uses Redis Pub/Sub for inter-node communication, enabling horizontal scaling across multiple Sockudo instances.
+
+### Configuration
+
+```json
+{
+  "adapter": {
+    "driver": "redis"
+  },
+  "database": {
+    "redis": {
+      "host": "localhost",
+      "port": 6379,
+      "password": "your-password",
+      "db": 0,
+      "key_prefix": "sockudo:"
+    }
+  }
+}
+```
+
+### Environment Variables
+
+```bash
+ADAPTER_DRIVER=redis
+DATABASE_REDIS_HOST=localhost
+DATABASE_REDIS_PORT=6379
+DATABASE_REDIS_PASSWORD=secret
+DATABASE_REDIS_DB=0
+DATABASE_REDIS_KEY_PREFIX=sockudo:
+```
+
+### Redis URL Override
+
+You can use a single URL to configure Redis:
+
+```bash
+REDIS_URL=redis://username:password@host:port/db
+```
+
+This overrides all individual Redis configuration settings.
+
+### Redis Configuration Options
+
+<ParamField path="database.redis.host" type="string" default="localhost">
+  Redis server hostname or IP address.
+</ParamField>
+
+<ParamField path="database.redis.port" type="number" default="6379">
+  Redis server port.
+</ParamField>
+
+<ParamField path="database.redis.username" type="string">
+  Redis username for ACL authentication (Redis 6+).
+</ParamField>
+
+<ParamField path="database.redis.password" type="string">
+  Redis password for authentication.
+</ParamField>
+
+<ParamField path="database.redis.db" type="number" default="0">
+  Redis database number (0-15).
+</ParamField>
+
+<ParamField path="database.redis.key_prefix" type="string" default="sockudo:">
+  Prefix for all Redis keys to avoid collisions with other applications.
+</ParamField>
+
+## Redis Sentinel
+
+Redis Sentinel provides high availability for Redis by automatically handling master failover.
+
+### Configuration
+
+```json
+{
+  "adapter": {
+    "driver": "redis"
+  },
+  "database": {
+    "redis": {
+      "sentinels": [
+        { "host": "sentinel1.example.com", "port": 26379 },
+        { "host": "sentinel2.example.com", "port": 26379 },
+        { "host": "sentinel3.example.com", "port": 26379 }
+      ],
+      "sentinel_password": "optional-sentinel-auth",
+      "name": "mymaster",
+      "password": "optional-redis-master-password",
+      "username": "optional-username",
+      "db": 0,
+      "key_prefix": "sockudo:"
+    }
+  }
+}
+```
+
+<ParamField path="database.redis.sentinels" type="array">
+  Array of sentinel nodes with `host` and `port` fields.
+</ParamField>
+
+<ParamField path="database.redis.sentinel_password" type="string">
+  Password for authenticating with sentinel nodes (if required).
+</ParamField>
+
+<ParamField path="database.redis.name" type="string" default="mymaster">
+  The master name monitored by sentinels.
+</ParamField>
+
+<ParamField path="database.redis.password" type="string">
+  Password for the Redis master instance.
+</ParamField>
+
+<ParamField path="database.redis.username" type="string">
+  Username for Redis ACL authentication.
+</ParamField>
+
+<Note>
+  When sentinels are configured, the connection URL is automatically built in the format:
+  `redis+sentinel://[sentinelpass@]host1:port1,host2:port2/master-name/db[?password=masterpass]`
+</Note>
+
+## Redis Cluster Adapter
+
+Redis Cluster provides automatic sharding and high availability across multiple Redis nodes.
+
+### Configuration
+
+```json
+{
+  "adapter": {
+    "driver": "redis-cluster",
+    "cluster": {
+      "nodes": [
+        "redis-1:7000",
+        "redis-2:7001",
+        "redis-3:7002"
+      ],
+      "prefix": "sockudo_adapter:",
+      "request_timeout_ms": 5000,
+      "use_connection_manager": true
+    },
+    "cluster_health": {
+      "enabled": true,
+      "heartbeat_interval_ms": 10000,
+      "node_timeout_ms": 30000,
+      "cleanup_interval_ms": 10000
+    }
+  }
+}
+```
+
+### Environment Variables
+
+```bash
+ADAPTER_DRIVER=redis-cluster
+
+# Comma-separated list of cluster nodes
+REDIS_CLUSTER_NODES=redis-1:7000,redis-2:7001,redis-3:7002
+# or
+DATABASE_REDIS_CLUSTER_NODES=redis-1:7000,redis-2:7001,redis-3:7002
+
+# Optional auth/TLS
+DATABASE_REDIS_CLUSTER_USERNAME=user
+DATABASE_REDIS_CLUSTER_PASSWORD=secret
+DATABASE_REDIS_CLUSTER_USE_TLS=false
+```
+
+### Redis Cluster Options
+
+<ParamField path="adapter.cluster.nodes" type="array" required>
+  Array of Redis cluster node addresses in `host:port` format. Accepts `redis://host:port` or `rediss://host:port` URLs.
+</ParamField>
+
+<ParamField path="adapter.cluster.prefix" type="string" default="sockudo_adapter:">
+  Key prefix for adapter data in Redis Cluster.
+</ParamField>
+
+<ParamField path="adapter.cluster.request_timeout_ms" type="number" default="5000">
+  Timeout for Redis Cluster requests in milliseconds.
+</ParamField>
+
+<ParamField path="adapter.cluster.use_connection_manager" type="boolean" default="true">
+  Use connection pooling for better performance.
+</ParamField>
+
+### Cluster Health Monitoring
+
+<ParamField path="adapter.cluster_health.enabled" type="boolean" default="true">
+  Enable cluster health checks and automatic node failure detection.
+</ParamField>
+
+<ParamField path="adapter.cluster_health.heartbeat_interval_ms" type="number" default="10000">
+  Interval between heartbeat checks in milliseconds.
+</ParamField>
+
+<ParamField path="adapter.cluster_health.node_timeout_ms" type="number" default="30000">
+  Time to wait before marking a node as failed.
+</ParamField>
+
+<ParamField path="adapter.cluster_health.cleanup_interval_ms" type="number" default="10000">
+  Interval for cleaning up failed node metadata.
+</ParamField>
+
+## NATS Adapter
+
+NATS is a lightweight, high-performance messaging system ideal for microservices architectures.
+
+### Configuration
+
+```bash
+ADAPTER_DRIVER=nats
+
+# Comma-separated list of NATS servers
+NATS_SERVERS=nats://nats-1:4222,nats://nats-2:4222
+
+# Authentication (optional)
+NATS_USERNAME=user
+NATS_PASSWORD=secret
+# or
+NATS_TOKEN=auth-token
+
+# Connection settings
+NATS_CONNECTION_TIMEOUT_MS=5000
+NATS_REQUEST_TIMEOUT_MS=5000
+```
+
+<ParamField path="NATS_SERVERS" type="string" required>
+  Comma-separated list of NATS server URLs (e.g., `nats://host:port`).
+</ParamField>
+
+<ParamField path="NATS_USERNAME" type="string">
+  NATS username for authentication.
+</ParamField>
+
+<ParamField path="NATS_PASSWORD" type="string">
+  NATS password for authentication.
+</ParamField>
+
+<ParamField path="NATS_TOKEN" type="string">
+  NATS authentication token (alternative to username/password).
+</ParamField>
+
+<ParamField path="NATS_CONNECTION_TIMEOUT_MS" type="number" default="5000">
+  Connection timeout in milliseconds.
+</ParamField>
+
+<ParamField path="NATS_REQUEST_TIMEOUT_MS" type="number" default="5000">
+  Request timeout in milliseconds.
+</ParamField>
+
+## Unix Socket Configuration
+
+For deployments behind a reverse proxy, you can use Unix domain sockets instead of TCP/IP:
+
+```json
+{
+  "unix_socket": {
+    "enabled": true,
+    "path": "/var/run/sockudo/sockudo.sock",
+    "permission_mode": "660"
+  }
+}
+```
+
+### Environment Variables
+
+```bash
+UNIX_SOCKET_ENABLED=true
+UNIX_SOCKET_PATH=/var/run/sockudo/sockudo.sock
+UNIX_SOCKET_PERMISSION_MODE=660
+```
+
+<ParamField path="unix_socket.enabled" type="boolean" default="false">
+  Enable Unix socket server (disables HTTP/HTTPS when enabled).
+</ParamField>
+
+<ParamField path="unix_socket.path" type="string" default="/var/run/sockudo/sockudo.sock">
+  Path to Unix socket file.
+</ParamField>
+
+<ParamField path="unix_socket.permission_mode" type="string" default="660">
+  Socket file permissions in octal notation (e.g., "660", "755").
+</ParamField>
+
+### Nginx Example
+
+```nginx
+upstream sockudo {
+    server unix:/var/run/sockudo/sockudo.sock;
+}
+
+server {
+    listen 80;
+    server_name your-domain.com;
+
+    location / {
+        proxy_pass http://sockudo;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_cache_bypass $http_upgrade;
+    }
+}
+```
+
+<Note>
+  Unix sockets are only available on Unix-like systems (Linux, macOS). On Windows, this configuration is ignored.
+</Note>
+
+## Feature Compilation
+
+Adapters must be compiled into the binary. Use Cargo features during build:
+
+```bash
+# Local only (default, fastest)
+cargo build --release
+
+# With Redis
+cargo build --release --features "local,redis"
+
+# With Redis Cluster
+cargo build --release --features "local,redis-cluster"
+
+# With NATS
+cargo build --release --features "local,nats"
+
+# All adapters
+cargo build --release --features full
+```
+
+If you configure an adapter that wasn't compiled in, Sockudo will fall back to the local adapter with a warning.
+
+## Performance Considerations
+
+### Socket Counting
+
+The `enable_socket_counting` option tracks the number of active connections per channel. This is used by the `get_sockets_count` API but has a small performance overhead.
+
+Disable if you don't need this metric:
+
+```bash
+ADAPTER_ENABLE_SOCKET_COUNTING=false
+```
+
+### Redis Connection Pooling
+
+Redis adapters use connection pooling automatically. Adjust pool size via:
+
+```bash
+REDIS_CONNECTION_POOL_SIZE=10
+DATABASE_POOL_MIN=2
+DATABASE_POOL_MAX=10
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Backend Configuration" icon="database" href="/configuration/backends">
+    Configure app managers, cache, and queue
+  </Card>
+  <Card title="Horizontal Scaling Guide" icon="arrows-split-up-and-left" href="/deployment/scaling">
+    Deploy multi-instance Sockudo clusters
+  </Card>
+</CardGroup>
