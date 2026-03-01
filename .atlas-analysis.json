@@ -1,0 +1,137 @@
+{
+  "projectType": "infrastructure",
+  "projectName": "Sockudo",
+  "projectDescription": "High-performance WebSocket server implementing the Pusher protocol with horizontal scaling and advanced bandwidth optimization",
+  "theme": "aspen",
+  "primaryColor": "#E74C3C",
+  "lightColor": "#F39C12",
+  "darkColor": "#C0392B",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/architecture",
+              "concepts/pusher-protocol",
+              "concepts/channels",
+              "concepts/authentication"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/overview",
+              "configuration/adapters",
+              "configuration/backends",
+              "configuration/ssl-tls",
+              "configuration/websocket",
+              "configuration/environment-variables"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/docker",
+              "deployment/production",
+              "deployment/scaling",
+              "deployment/monitoring"
+            ]
+          },
+          {
+            "group": "Advanced Features",
+            "pages": [
+              "features/delta-compression",
+              "features/tag-filtering",
+              "features/rate-limiting",
+              "features/webhooks",
+              "features/presence-channels"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "WebSocket API",
+            "pages": [
+              "api/websocket/connection",
+              "api/websocket/subscriptions",
+              "api/websocket/events",
+              "api/websocket/client-events"
+            ]
+          },
+          {
+            "group": "HTTP API",
+            "pages": [
+              "api/http/trigger-events",
+              "api/http/batch-events",
+              "api/http/channels",
+              "api/http/users"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Guides",
+        "groups": [
+          {
+            "group": "Integration Guides",
+            "pages": [
+              "guides/client-libraries",
+              "guides/migrating-from-pusher",
+              "guides/using-with-nginx",
+              "guides/redis-setup"
+            ]
+          },
+          {
+            "group": "Operations",
+            "pages": [
+              "guides/performance-tuning",
+              "guides/troubleshooting",
+              "guides/security-best-practices",
+              "guides/backup-restore"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "High-performance WebSocket server with 100K+ concurrent connections",
+    "Pusher protocol compatibility for drop-in replacement",
+    "Horizontal scaling with Redis, Redis Cluster, and NATS adapters",
+    "Delta compression with Fossil and Xdelta3 algorithms (60-90% bandwidth savings)",
+    "Server-side tag filtering for selective message delivery",
+    "Multiple backend support (MySQL, PostgreSQL, DynamoDB, ScyllaDB)",
+    "Production-ready rate limiting and SSL/TLS support",
+    "Prometheus metrics and monitoring integration",
+    "Private, presence, and encrypted channel types",
+    "Docker and Kubernetes deployment ready"
+  ],
+  "publicApiSurface": [
+    "WebSocket endpoint: /app/{appKey}",
+    "HTTP POST /apps/{appId}/events - Trigger single event",
+    "HTTP POST /apps/{appId}/batch_events - Trigger batch events",
+    "HTTP GET /apps/{appId}/channels - List channels",
+    "HTTP GET /apps/{appId}/channels/{channelName} - Get channel info",
+    "HTTP GET /apps/{appId}/channels/{channelName}/users - List presence users",
+    "HTTP POST /apps/{appId}/users/{userId}/terminate_connections - Terminate user connections",
+    "HTTP GET /metrics - Prometheus metrics endpoint",
+    "HTTP GET /up - Health check endpoint",
+    "WebSocket events: pusher:subscribe, pusher:unsubscribe, pusher:ping, pusher:pong",
+    "Client events on private/presence channels",
+    "Channel types: public, private-*, presence-*, private-encrypted-*"
+  ]
+}
